@@ -360,34 +360,40 @@
       #homeView .home-name{ margin-top:10px; }
       #homeView .home-thumbs{ margin-top:12px; }
       #homeView .home-thumb{ width:54px; }
-      /* fallback envelope */
-      .fb-env{ position:relative; width:min(460px,88vw); aspect-ratio:450/295; margin:10px auto; }
-      .fb-env .env-back{ position:absolute; inset:0; border-radius:7px; background:#E9DCBC; box-shadow:0 20px 40px rgba(90,75,40,.18); }
-      .fb-env .env-lining{ position:absolute; inset:7px; border-radius:5px; background-size:120px; opacity:.95; }
-      .fb-env .env-card{ position:absolute; left:5.5%; right:5.5%; top:9%; bottom:11%; border-radius:4px; overflow:hidden; background:#F7F3EA; box-shadow:0 4px 14px rgba(90,75,40,.16); transition:transform 1s cubic-bezier(.55,.02,.3,1), opacity .6s ease; z-index:2; }
+      /* fallback envelope — the envelope IS the closed card's outline
+         (5:7, exactly the fallback book's width): the card inside fills
+         it edge to edge with only a hair of clearance, and is drawn
+         straight up out of the mouth in front of the standing flap */
+      .fb-env{ position:relative; width:min(258px,72vw); aspect-ratio:5/7; margin:10px auto; transition:transform 1.05s cubic-bezier(.55,.02,.3,1), opacity .7s ease; }
+      @media (min-width:760px){ .fb-env{ width:272px; } }
+      .fb-env .env-back{ position:absolute; inset:0; border-radius:7px; background-size:100% 100%; box-shadow:0 20px 40px rgba(90,75,40,.18); }
+      .fb-env .env-card{ position:absolute; left:1%; right:1%; top:1%; bottom:1%; border-radius:4px; overflow:hidden; background:#F7F3EA; box-shadow:0 4px 14px rgba(90,75,40,.16); transition:transform 1s cubic-bezier(.55,.02,.3,1), opacity .6s ease; z-index:2; }
       .fb-env .env-card img{ width:100%; height:100%; object-fit:cover; display:block; }
-      .fb-env.out .env-card{ transform:translateY(-58%) scale(1.04); }
+      .fb-env.out .env-card{ transform:translateY(-104%); }
+      .fb-env.out{ transform:translateY(10%); }
       /* making flow: the card starts raised above the open envelope, then
          sinks down into it (the 装封 insert animation) */
-      .fb-env.pre .env-card{ transform:translateY(-82%) scale(1.02); }
-      .fb-env .env-pocket{ position:absolute; inset:0; border-radius:7px; z-index:3; background:linear-gradient(160deg,#F4ecd7,#EFE3C6); clip-path:polygon(0 16%, 50% 54%, 100% 16%, 100% 100%, 0 100%); box-shadow:inset 0 0 0 1px rgba(201,168,106,.25); }
-      /* side folds: fill the two diagonal bands between the flap edge and
-         the pocket edge, so the card inside never peeks through the seams —
-         a sealed envelope reads as plain paper with fold lines only */
-      .fb-env .env-side{ position:absolute; inset:0; z-index:3; background:linear-gradient(160deg,#F4ecd7,#EFE3C6); clip-path:polygon(0 0, 50% 55%, 0 16%); }
-      .fb-env .env-side.right{ clip-path:polygon(100% 0, 50% 55%, 100% 16%); }
-      .fb-env .env-flap{ position:absolute; left:0; right:0; top:0; height:55%; z-index:4; transform-origin:top center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.55,.02,.3,1); }
-      .fb-env .flap-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; clip-path:polygon(0 0, 100% 0, 50% 100%); }
-      .fb-env .flap-front{ background:linear-gradient(180deg,#F6EFDB,#EEE1C0); }
-      .fb-env .flap-back{ transform:rotateX(180deg); background-size:120px; }
-      .fb-env.open .env-flap{ transform:rotateX(180deg); }
+      .fb-env.pre .env-card{ transform:translateY(-82%); }
+      .fb-env .env-pocket{ position:absolute; inset:0; border-radius:7px; z-index:3; background-size:100% 100%; box-shadow:inset 0 0 0 1px rgba(201,168,106,.25); }
+      .fb-env .env-flap{ position:absolute; left:0; right:0; top:0; height:52%; z-index:4; transform-origin:top center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.55,.02,.3,1); }
+      /* once open, the standing flap drops behind the rising card, so the
+         card comes out of the mouth IN FRONT of the scarlet lining */
+      .fb-env.open .env-flap{ transform:rotateX(180deg); z-index:1; }
+      .fb-env .flap-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; clip-path:polygon(0% 0%, 100% 0%, 97% 30%, 84% 60%, 64% 85%, 50% 100%, 36% 85%, 16% 60%, 3% 30%); }
+      .fb-env .flap-front{ background-size:100% 100%; }
+      /* the back face's own rotateX(180) about its centre mirrors its
+         content vertically inside the flap box, so the lining face is
+         authored pre-flipped: petal tip at the box top and the lining
+         image upside down — once the flap stands open, tip, star field
+         and hinge band all land the right way up, band at the hinge */
+      .fb-env .flap-back{ transform:rotateX(180deg); background-size:100% 100%; clip-path:polygon(50% 0%, 64% 15%, 84% 40%, 97% 70%, 100% 100%, 0% 100%, 3% 70%, 16% 40%, 36% 15%); }
       .fb-env .env-seal{ position:absolute; left:50%; top:53%; translate:-50% -50% 10px; width:66px; height:66px; z-index:5; border-radius:48% 52% 55% 45% / 52% 47% 53% 48%; border:0; cursor:pointer; padding:0;
         background:radial-gradient(circle at 36% 30%, #c94045, #A01E22 48%, #84161a 78%, #6d1114);
         box-shadow:0 10px 22px rgba(90,30,30,.35), inset 0 2px 5px rgba(255,200,180,.5), inset 0 -6px 10px rgba(60,5,8,.5);
         display:grid; place-items:center; color:#f0d9a8; }
       .fb-env .env-seal svg{ width:36px; height:36px; pointer-events:none; }
       .fb-env .env-seal.static{ cursor:default; }
-      .fb-env.gone{ opacity:0; transform:translateY(46px); transition:all .7s ease; pointer-events:none; }
+      .fb-env.gone{ opacity:0; transform:translateY(20%); pointer-events:none; }
       .fb-env.shake{ animation:fbShake .5s ease; }
       @keyframes fbShake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-7px);} 45%{ transform:translateX(6px);} 70%{ transform:translateX(-4px);} }
       .fb-confetti{ position:absolute; width:8px; height:12px; z-index:40; pointer-events:none; border-radius:1.5px; }
@@ -2160,31 +2166,91 @@
       return book;
     }
 
-    /* ---------- 3D envelope: 4 independent flaps, red snowflake lining, 3D wax seal ---------- */
-    function liningCanvas(){
-      var c = document.createElement('canvas'); c.width = 256; c.height = 256;
-      var x = c.getContext('2d');
-      x.fillStyle = '#8c2b33'; x.fillRect(0, 0, 256, 256);
-      x.strokeStyle = 'rgba(243,234,216,0.8)'; x.lineWidth = 2; x.lineCap = 'round';
-      function flake(cx, cy, r){
-        for(var i = 0; i < 6; i++){
-          var a = i * Math.PI / 3;
-          x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-          x.moveTo(cx + Math.cos(a) * r * 0.6, cy + Math.sin(a) * r * 0.6);
-          x.lineTo(cx + Math.cos(a - 0.55) * r * 0.82, cy + Math.sin(a - 0.55) * r * 0.82);
-          x.moveTo(cx + Math.cos(a) * r * 0.6, cy + Math.sin(a) * r * 0.6);
-          x.lineTo(cx + Math.cos(a + 0.55) * r * 0.82, cy + Math.sin(a + 0.55) * r * 0.82);
-          x.stroke();
-        }
+    /* ---------- 3D envelope: card-sized body, petal flap with scarlet
+       star lining, 3D wax seal ---------- */
+    /* ---------- envelope paper & flap lining, sampled from the reference
+       video frames: warm cream cotton paper (base #EAE0D3, sampled at
+       ~1s / ~80s) with fine horizontal fibres and soft mottling; the flap
+       lining is deep scarlet (base #A3271E, sampled at ~2s) carrying a
+       staggered field of tiny pale pink-white 8-point stars (#F7E3DC)
+       and — along the hinge edge — a band of two thin pale lines around
+       a row of larger white 8-point stars (#FFF1E6). The lining canvas
+       maps 1:1 onto the flap's bounding box (canvas top = hinge edge),
+       so the pattern never stretches as the flap turns. ---------- */
+    function star8(x, cx, cy, r, color){
+      x.fillStyle = color;
+      x.beginPath();
+      for(var i = 0; i < 16; i++){
+        var a = i * Math.PI / 8 - Math.PI / 2;
+        var rr = (i % 2 === 0) ? r : r * 0.42;
+        var px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+        if(i === 0) x.moveTo(px, py); else x.lineTo(px, py);
       }
-      for(var gy = 0; gy < 4; gy++) for(var gx = 0; gx < 4; gx++)
-        flake(gx * 64 + ((gy % 2) ? 48 : 16), gy * 64 + 32, 13);
+      x.closePath(); x.fill();
+    }
+    function liningCanvas(){
+      var W = 640, H = 466;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d');
+      x.fillStyle = '#A3271E'; x.fillRect(0, 0, W, H);
+      var g = x.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.72);
+      g.addColorStop(0, 'rgba(255,180,150,0.07)'); g.addColorStop(1, 'rgba(40,2,2,0.16)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      /* hinge band at the canvas top (= the edge that meets the mouth):
+         thin pale line, a row of larger white stars, thin pale line */
+      x.fillStyle = 'rgba(247,227,220,0.95)';
+      x.fillRect(0, 10, W, 2.6); x.fillRect(0, 56, W, 2.6);
+      for(var b = 0; b * 64 < W + 64; b++)
+        star8(x, b * 64 + 32, 33, 13.5, '#FFF1E6');
+      /* staggered field of tiny 8-point stars below the band */
+      var sx = 64, sy = 47;
+      for(var row = 0; ; row++){
+        var cy = 84 + row * sy;
+        if(cy > H + 12) break;
+        var off = (row % 2) ? sx / 2 : 0;
+        for(var col = -1; col * sx < W + sx; col++)
+          star8(x, col * sx + off + sx / 2, cy, 7.5, 'rgba(247,227,220,0.92)');
+      }
       return c;
     }
-    function liningTexture(){
-      var tex = new THREE.CanvasTexture(liningCanvas());
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding;
-      return tex;
+    function envPaperCanvas(w, h, fold){
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d');
+      x.fillStyle = '#EAE0D3'; x.fillRect(0, 0, w, h);
+      /* fine horizontal cotton fibres — silk-thin light and dark strands */
+      for(var i = 0; i < w * 1.5; i++){
+        var y0 = Math.random() * h, x0 = Math.random() * w, len = 8 + Math.random() * 30;
+        x.strokeStyle = Math.random() < 0.55 ? 'rgba(160,142,112,0.10)' : 'rgba(255,252,244,0.13)';
+        x.lineWidth = 0.8;
+        x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + len, y0 + (Math.random() - 0.5) * 1.6); x.stroke();
+      }
+      /* gentle mottling */
+      for(var j = 0; j < 26; j++){
+        var gx = Math.random() * w, gy = Math.random() * h, gr = 30 + Math.random() * 90;
+        var gg = x.createRadialGradient(gx, gy, 2, gx, gy, gr);
+        gg.addColorStop(0, Math.random() < 0.5 ? 'rgba(150,130,100,0.05)' : 'rgba(255,255,248,0.06)');
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = gg; x.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+      }
+      /* edges and fold zones a touch deeper, never a hard shadow */
+      var eg = x.createLinearGradient(0, 0, 0, h);
+      eg.addColorStop(0, 'rgba(120,100,70,0.06)'); eg.addColorStop(0.12, 'rgba(120,100,70,0)');
+      eg.addColorStop(0.88, 'rgba(120,100,70,0)'); eg.addColorStop(1, 'rgba(120,100,70,0.08)');
+      x.fillStyle = eg; x.fillRect(0, 0, w, h);
+      if(fold){
+        /* the front body's faint construction folds: two soft diagonals
+           running from the flap-tip point down to the bottom corners */
+        x.lineCap = 'round';
+        x.strokeStyle = 'rgba(122,102,74,0.20)'; x.lineWidth = Math.max(2, w * 0.004);
+        x.shadowColor = 'rgba(122,102,74,0.25)'; x.shadowBlur = 6;
+        x.beginPath(); x.moveTo(w * 0.5, h * 0.52); x.lineTo(w * 0.012, h * 0.995); x.stroke();
+        x.beginPath(); x.moveTo(w * 0.5, h * 0.52); x.lineTo(w * 0.988, h * 0.995); x.stroke();
+        x.shadowBlur = 0;
+        x.strokeStyle = 'rgba(255,253,246,0.20)'; x.lineWidth = Math.max(1.4, w * 0.0026);
+        x.beginPath(); x.moveTo(w * 0.5, h * 0.52 + 3); x.lineTo(w * 0.012, h * 0.995); x.stroke();
+        x.beginPath(); x.moveTo(w * 0.5, h * 0.52 + 3); x.lineTo(w * 0.988, h * 0.995); x.stroke();
+      }
+      return c;
     }
     function snowflakeStampTexture(){
       var c = document.createElement('canvas'); c.width = 128; c.height = 128;
@@ -2205,61 +2271,54 @@
       return tex;
     }
     function buildEnvelope(){
-      var EW = 4.5, EH = 2.95;
+      /* the envelope is exactly the closed card's size plus a 2%
+         insertion clearance — same outline, same 5:7 proportion — so
+         the card slips in edge to edge with no margin around it */
+      var EW = CARD_W * 1.02, EH = CARD_H * 1.02, FD = EH * 0.52;
       var group = new THREE.Group();
-      var creamMat = paperMaterial('watercolor'); creamMat.color = new THREE.Color(0xf1e6cd);
-      var creamMat2 = paperMaterial('watercolor'); creamMat2.color = new THREE.Color(0xe9dcbc);
-      var linTex = liningTexture();
+      var creamMat2 = paperMaterial('watercolor'); creamMat2.color = new THREE.Color(0xE2D6C1);
+      /* front body: one plain panel carrying the fibre paper and the
+         faint fold diagonals, exactly as the video's envelope front */
+      var frontTex = new THREE.CanvasTexture(envPaperCanvas(640, 896, true));
+      frontTex.encoding = THREE.sRGBEncoding; frontTex.anisotropy = 4;
+      var frontMat = paperMaterial('watercolor'); frontMat.map = frontTex; frontMat.color = new THREE.Color(0xffffff);
+      /* flap lining: scarlet star field + hinge band, mapped 1:1 onto
+         the flap's bounding box (ShapeGeometry UVs are the shape's own
+         coordinates, so repeat/offset below lands the canvas exactly
+         on the flap — hinge edge on the canvas top, tip on the bottom) */
+      var linTex = new THREE.CanvasTexture(liningCanvas());
+      linTex.encoding = THREE.sRGBEncoding; linTex.anisotropy = 4;
+      linTex.wrapS = linTex.wrapT = THREE.ClampToEdgeWrapping;
+      linTex.repeat.set(1 / EW, 1 / FD); linTex.offset.set(0.5, 1);
       var linMat = new THREE.MeshStandardMaterial({ map: linTex, roughness: 0.85, side: THREE.DoubleSide });
-      /* back panel + inner lining */
+      /* flap outside: the same fibre paper over the same bounding box */
+      var flapTex = new THREE.CanvasTexture(envPaperCanvas(512, 374, false));
+      flapTex.encoding = THREE.sRGBEncoding; flapTex.anisotropy = 4;
+      flapTex.wrapS = flapTex.wrapT = THREE.ClampToEdgeWrapping;
+      flapTex.repeat.set(1 / EW, 1 / FD); flapTex.offset.set(0.5, 1);
+      var flapMat = paperMaterial('watercolor'); flapMat.map = flapTex; flapMat.color = new THREE.Color(0xffffff);
+      /* back panel — its front face is the envelope's interior, which
+         stays plain paper (the scarlet lining lives on the flap only) */
       var back = new THREE.Mesh(new THREE.BoxGeometry(EW, EH, 0.03), creamMat2);
       back.position.z = -0.05; group.add(back);
-      var lining = new THREE.Mesh(new THREE.PlaneGeometry(EW - 0.06, EH - 0.06), linMat);
-      lining.position.z = -0.028; group.add(lining);
-      /* front pocket (below the flaps) */
-      var pocket = new THREE.Mesh(new THREE.BoxGeometry(EW, EH, 0.03), creamMat);
+      /* front body panel */
+      var pocket = new THREE.Mesh(new THREE.BoxGeometry(EW, EH, 0.03), frontMat);
       pocket.position.z = 0.055; group.add(pocket);
       var flaps = {};
-      function flapMesh(shape, w, h){
-        var geo = new THREE.ShapeGeometry(shape);
-        var m = new THREE.Mesh(geo, [creamMat, linMat]);
-        m.material = creamMat;
-        /* lining twin slightly behind, same orientation — shows when the flap folds back */
-        var twin = new THREE.Mesh(geo, linMat); twin.position.z = -0.006;
-        var holder = new THREE.Group(); holder.add(m); holder.add(twin);
-        return holder;
-      }
-      /* top flap — triangle hinged on the top edge */
+      /* top flap — a rounded petal hinged on the top edge, as in the
+         video: paper outside, scarlet star lining inside */
       (function(){
         var s = new THREE.Shape();
-        s.moveTo(-EW / 2, 0); s.lineTo(EW / 2, 0); s.lineTo(0, -EH * 0.52); s.closePath();
-        var holder = flapMesh(s);
+        s.moveTo(-EW / 2, 0);
+        s.quadraticCurveTo(-EW / 2, -FD * 0.66, 0, -FD);
+        s.quadraticCurveTo(EW / 2, -FD * 0.66, EW / 2, 0);
+        s.closePath();
+        var geo = new THREE.ShapeGeometry(s, 24);
+        var outer = new THREE.Mesh(geo, flapMat);
+        var inner = new THREE.Mesh(geo, linMat); inner.position.z = -0.006;
+        var holder = new THREE.Group(); holder.add(outer); holder.add(inner);
         holder.position.set(0, EH / 2, 0.075);
         group.add(holder); flaps.top = holder;
-      })();
-      /* bottom flap — trapezoid hinged on the bottom edge */
-      (function(){
-        var s = new THREE.Shape();
-        s.moveTo(-EW / 2, 0); s.lineTo(EW / 2, 0); s.lineTo(EW * 0.3, EH * 0.34); s.lineTo(-EW * 0.3, EH * 0.34); s.closePath();
-        var holder = flapMesh(s);
-        holder.position.set(0, -EH / 2, 0.07);
-        group.add(holder); flaps.bottom = holder;
-      })();
-      /* left flap — triangle hinged on the left edge */
-      (function(){
-        var s = new THREE.Shape();
-        s.moveTo(0, -EH / 2); s.lineTo(0, EH / 2); s.lineTo(EW * 0.42, 0); s.closePath();
-        var holder = flapMesh(s);
-        holder.position.set(-EW / 2, 0, 0.072);
-        group.add(holder); flaps.left = holder;
-      })();
-      /* right flap */
-      (function(){
-        var s = new THREE.Shape();
-        s.moveTo(0, -EH / 2); s.lineTo(0, EH / 2); s.lineTo(-EW * 0.42, 0); s.closePath();
-        var holder = flapMesh(s);
-        holder.position.set(EW / 2, 0, 0.072);
-        group.add(holder); flaps.right = holder;
       })();
       /* 3D wax seal: jittered disc + snowflake stamp, metallic */
       var sealGroup = new THREE.Group();
@@ -2282,7 +2341,7 @@
         new THREE.MeshStandardMaterial({ map: snowflakeStampTexture(), transparent: true, metalness: 0.1, roughness: 0.5, envMapIntensity: 0.6 }));
       stamp.position.z = 0.042;
       sealGroup.add(stamp);
-      sealGroup.position.set(0, -0.1, 0.14);
+      sealGroup.position.set(0, -0.11, 0.14);
       group.add(sealGroup);
       return { group: group, flaps: flaps, seal: sealGroup, W: EW, H: EH };
     }
@@ -3127,26 +3186,26 @@
         core.addEventListener('pointercancel', release);
         core.addEventListener('pointerleave', release);
       },
-      /* ---------- 装封 insert animation (3D): the envelope stands open,
-         flap flipped right up with its red-dot lining showing; the card
-         slides down into it and sinks out of sight; the flap folds shut;
-         only then does the faint seal circle appear on the flap tip ---------- */
+      /* ---------- 装封 insert animation (3D): the exact reverse of the
+         receive-side draw — the flap stands open above the mouth with
+         its scarlet star lining facing out, and the card (the envelope's
+         own width, edges flush with its inner walls) sinks straight
+         down into the mouth; the flap folds shut over it; only then
+         does the faint seal circle appear on the flap tip ---------- */
       playInsert: function(){
         var self = this;
         if(this.insertTl){ this.insertTl.kill(); this.insertTl = null; }
         if(this.book){ this.env.group.remove(this.book.group); this.book = null; }
         var bk = buildBook(snapshotData(), {});
         this.book = bk;
-        bk.group.scale.setScalar(0.62);
-        bk.group.position.set(0, 1.55, -0.02);
+        bk.group.scale.setScalar(1);
+        bk.group.position.set(0, 2.45, -0.02);
         bk.group.visible = true;
         this.env.group.add(bk.group);
         var flap = this.env.flaps.top;
-        /* positive X rotation folds the flap up and BACK over the top edge,
-           so it stands behind the mouth — the card stays visible against
-           the red-dot lining while it slides in (negative rotation would
-           swing the flap toward the viewer and hide the card behind it) */
-        flap.rotation.x = 2.95;
+        /* positive X rotation stands the flap up over the top edge with
+           the lining facing the viewer — the card sinks in front of it */
+        flap.rotation.x = 3.02;
         $('pressWrap').style.display = 'none';
         $('sealHint').textContent = t('sealInserting');
         function ready(){
@@ -3154,17 +3213,28 @@
           bk.group.visible = false;
           $('pressWrap').style.display = '';
           $('sealHint').textContent = t('sealHint');
+          /* settle back to the close framing the press ring is parked on */
+          if(GSAP_OK && !reducedMotion)
+            gsap.to(self.camera.position, { z: 7.6, y: 0.4, duration: 0.8, ease: 'power2.inOut' });
+          else if(self.camera) self.camera.position.set(0, 0.4, 7.6);
         }
         if(!GSAP_OK || reducedMotion){
-          bk.group.position.y = -0.32; flap.rotation.x = 0;
+          bk.group.position.y = -0.03; flap.rotation.x = 0;
+          if(this.camera) this.camera.position.set(0, 0.4, 7.6);
           ready();
           return;
         }
+        /* pull back while inserting: envelope + standing flap + the
+           descending card are together far taller than the sealed
+           envelope the press framing is set for */
+        gsap.to(this.camera.position, { z: 10.4, y: 1.0, duration: 0.7, ease: 'power2.inOut' });
         this.insertTl = gsap.timeline();
         this.insertTl
-          .to(bk.group.position, { y: -0.32, duration: 1.05, ease: 'power2.inOut' }, 0.15)
-          .to(flap.rotation, { x: 0, duration: 0.6, ease: 'power2.inOut' }, 1.3)
-          .call(ready, null, 2.05);
+          .to(bk.group.position, { y: -0.03, duration: 1.35, ease: 'power2.inOut' }, 0.15)
+          /* a beat with the card in and the lining flap still standing
+             open over it — then the flap folds shut */
+          .to(flap.rotation, { x: 0, duration: 0.6, ease: 'power2.inOut' }, 1.95)
+          .call(ready, null, 2.7);
       },
       start: function(){
         if(!this.started) this.init();
@@ -3174,6 +3244,10 @@
         $('pressWrap').style.display = 'none';
         if(FALLBACK){ FB.sealEnter(this); return; }
         if(this.env) this.env.seal.visible = false;
+        if(this.camera){
+          if(GSAP_OK) gsap.killTweensOf(this.camera.position);
+          this.camera.position.set(0, 0.4, 7.6);
+        }
         $('sealHint').textContent = t('sealInserting');
         this.playInsert();
       }
@@ -3327,14 +3401,17 @@
         this.env.group.position.y = -0.35;
         this.env.group.scale.setScalar(1.1);
         this.holder.add(this.env.group);
+        if(this.camera) this.camera.position.set(0, 0.15, 8.8);
         /* the wax sits ON the flap tip and rides with it: one tap flips the
            whole flap up and the seal goes with it — it is never peeled off
            on its own. (Flap-local spot equal to its old envelope position.) */
         this.env.flaps.top.add(this.env.seal);
-        this.env.seal.position.set(0, -1.575, 0.065);
+        this.env.seal.position.set(0, -1.97, 0.065);
         this.book = buildBook(data, {});
-        this.book.group.scale.setScalar(0.62);
-        this.book.group.position.set(0, -0.5, -0.02);
+        /* the card inside is the envelope's own size (envelope scale less
+           the 2% clearance): it fills the envelope edge to edge */
+        this.book.group.scale.setScalar(1.08);
+        this.book.group.position.set(0, -0.38, -0.02);
         this.book.group.visible = false;
         this.holder.add(this.book.group);
         this.confetti = null;
@@ -3478,18 +3555,35 @@
         $('recvHint').textContent = t('recvHintOut');
         return;
       }
+      /* fade handles for the envelope's own materials — buildEnvelope
+         creates them fresh for this envelope, so fading them here can
+         touch nothing else on the page */
+      var envMats = [];
+      env.group.traverse(function(o){ if(o.material) envMats.push(o.material); });
+      var fade = { o: 1 };
+      function applyFade(){
+        envMats.forEach(function(m){ m.transparent = fade.o < 1; m.opacity = fade.o; });
+      }
+      var cam = Receive.camera;
       var tl = gsap.timeline();
-      /* one tap on the wax: the top flap flips up ~175° on its top-edge
-         hinge, folding back over the top so the red-dot lining faces out,
-         the seal riding on the tip the whole way */
-      tl.to(env.flaps.top.rotation, { x: 3.02, duration: 0.8, ease: 'power2.inOut' }, 0)
-        /* then the card rises out of the open mouth, top edge first */
-        .to(book.group.position, { y: 1.25, duration: 0.95, ease: 'power2.inOut' }, 0.75)
-        .to(book.group.scale, { x: 0.82, y: 0.82, z: 0.82, duration: 0.95, ease: 'power2.inOut' }, 0.75)
-        /* the empty envelope sinks away below while the card settles centre */
-        .to(env.group.position, { y: -3.2, duration: 0.8, ease: 'power2.in' }, 1.6)
-        .to(book.group.position, { y: 0, z: 0.4, duration: 0.85, ease: 'power2.inOut' }, 1.7)
-        .to(book.group.scale, { x: 1, y: 1, z: 1, duration: 0.85, ease: 'power2.inOut' }, 1.7)
+      /* one tap on the wax: the flap swings up ~175° on its top-edge
+         hinge and STANDS above the envelope, scarlet star lining facing
+         the viewer, the seal riding on its tip the whole way */
+      tl.to(env.flaps.top.rotation, { x: 3.05, duration: 0.8, ease: 'power2.inOut' }, 0)
+        /* widen the framing: envelope + standing flap + the rising card
+           are together far taller than the sealed envelope alone */
+        .to(cam.position, { z: 10.7, y: 0.8, duration: 1.3, ease: 'power2.inOut' }, 0.4)
+        /* the card is drawn straight up out of the mouth, in front of
+           the standing lining flap, its sides flush with the envelope's
+           inner walls — well past halfway before the envelope lets go */
+        .to(book.group.position, { y: 2.3, duration: 1.2, ease: 'power2.inOut' }, 0.75)
+        /* the empty envelope sinks away and fades while the card
+           settles to the centre at full size */
+        .to(env.group.position, { y: -4.6, duration: 0.9, ease: 'power2.in' }, 2.0)
+        .to(fade, { o: 0, duration: 0.9, ease: 'power2.in', onUpdate: applyFade }, 2.0)
+        .to(book.group.position, { y: 0, z: 0.4, duration: 0.95, ease: 'power2.inOut' }, 2.15)
+        .to(book.group.scale, { x: 1, y: 1, z: 1, duration: 0.95, ease: 'power2.inOut' }, 2.15)
+        .to(cam.position, { z: 8.8, y: 0.15, duration: 0.95, ease: 'power2.inOut' }, 2.15)
         .set(env.group, { visible: false })
         .call(function(){
           R.state = 'out';
@@ -3639,6 +3733,27 @@
       function liningURL(){
         if(!liningCache) liningCache = url(liningCanvas());
         return liningCache;
+      }
+      /* the flap-back face renders its background vertically mirrored
+         (see .flap-back), so its lining is served pre-flipped */
+      var liningFlipCache = null;
+      function liningFlipURL(){
+        if(liningFlipCache) return liningFlipCache;
+        var src = liningCanvas();
+        var c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+        var x = c.getContext('2d');
+        x.translate(0, src.height); x.scale(1, -1); x.drawImage(src, 0, 0);
+        liningFlipCache = url(c);
+        return liningFlipCache;
+      }
+      /* the envelope's fibre paper as a data URL — the same painter the
+         3D path maps onto its panels, fold diagonals included or not */
+      var envPaperCache = {};
+      function envPaperURL(fold){
+        var k = fold ? 'f' : 'p';
+        if(!envPaperCache[k])
+          envPaperCache[k] = url(fold ? envPaperCanvas(640, 896, true) : envPaperCanvas(512, 717, false));
+        return envPaperCache[k];
       }
       var FLAKE_SVG = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M32 8v48M14 18l36 28M50 18L14 46M32 8l-6 8M32 8l6 8M32 56l-6-8M32 56l6-8M14 18l10 1M14 18l1 10M50 46l-10-1M50 46l-1-10M50 18l-10 1M50 18l-1 10M14 46l10-1M14 46l1-10"/></svg>';
       /* gold emblem per cover for the paper back (order matches COVERS motifs) */
@@ -3791,19 +3906,18 @@
         opts = opts || {};
         var env = document.createElement('div'); env.className = 'fb-env';
         var back = document.createElement('div'); back.className = 'env-back';
-        var lining = document.createElement('div'); lining.className = 'env-lining';
-        lining.style.backgroundImage = 'url(' + liningURL() + ')';
+        back.style.backgroundImage = 'url(' + envPaperURL(false) + ')';
         var card = document.createElement('div'); card.className = 'env-card';
         if(opts.cardSrc){ var im = document.createElement('img'); im.src = opts.cardSrc; im.alt = ''; card.appendChild(im); }
         var pocket = document.createElement('div'); pocket.className = 'env-pocket';
-        var sideL = document.createElement('div'); sideL.className = 'env-side';
-        var sideR = document.createElement('div'); sideR.className = 'env-side right';
+        pocket.style.backgroundImage = 'url(' + envPaperURL(true) + ')';
         var flap = document.createElement('div'); flap.className = 'env-flap';
         var ff = document.createElement('div'); ff.className = 'flap-face flap-front';
+        ff.style.backgroundImage = 'url(' + envPaperURL(false) + ')';
         var fbk = document.createElement('div'); fbk.className = 'flap-face flap-back';
-        fbk.style.backgroundImage = 'url(' + liningURL() + ')';
+        fbk.style.backgroundImage = 'url(' + liningFlipURL() + ')';
         flap.appendChild(ff); flap.appendChild(fbk);
-        env.appendChild(back); env.appendChild(lining); env.appendChild(card); env.appendChild(pocket); env.appendChild(sideL); env.appendChild(sideR); env.appendChild(flap);
+        env.appendChild(back); env.appendChild(card); env.appendChild(pocket); env.appendChild(flap);
         var seal = null;
         if(opts.seal){
           seal = document.createElement('button');
@@ -4272,21 +4386,25 @@
         $('sealCanvas').style.display = 'none';
         S.bindPress();
       }
-      /* 装封 (fallback): a fresh envelope on every entry — flap flipped up
-         with its red-dot lining facing out, the card raised above the open
-         mouth; the card sinks in, the flap folds shut over it, and only
-         then does the faint seal circle fade in on the flap tip */
+      /* 装封 (fallback): a fresh envelope on every entry — flap standing
+         up with its scarlet star lining facing out, the card raised above
+         the open mouth; the card sinks in, the flap folds shut over it,
+         and only then does the faint seal circle fade in on the flap tip */
       function sealEnter(S){
         var stage = $('sealStage');
         var old = stage.querySelector('.fb-root'); if(old) old.remove();
         var root = document.createElement('div'); root.className = 'fb-root';
+        /* headroom for the standing flap and the card descending from
+           above the mouth — together they tower over the envelope */
+        root.style.paddingTop = 'min(300px, 78vw)';
         var env = makeEnvelope({ cardSrc: COVERS[state.cover].src });
+        env.card.style.transitionDuration = '1.35s';
         env.el.classList.add('pre'); env.el.classList.add('open');
         root.appendChild(env.el);
         stage.appendChild(root);
         $('pressWrap').style.display = 'none';
         $('sealHint').textContent = t('sealInserting');
-        var dIn = reducedMotion ? 90 : 1080, dReady = reducedMotion ? 300 : 2050;
+        var dIn = reducedMotion ? 90 : 1900, dReady = reducedMotion ? 300 : 2700;
         requestAnimationFrame(function(){ requestAnimationFrame(function(){
           env.el.classList.remove('pre');
           setTimeout(function(){ if(view === 'seal') env.el.classList.remove('open'); }, dIn);
@@ -4294,6 +4412,13 @@
             if(view !== 'seal') return;
             $('pressWrap').style.display = '';
             $('sealHint').textContent = t('sealHint');
+            /* park the press ring exactly on this envelope's flap tip
+               (the fallback envelope sits lower in its stage than the
+               3D framing the ring's CSS position was set for) */
+            var sr = stage.getBoundingClientRect(), er = env.el.getBoundingClientRect();
+            var pw = $('pressWrap');
+            pw.style.left = (er.left - sr.left + er.width / 2) + 'px';
+            pw.style.top = (er.top - sr.top + er.height * 0.52) + 'px';
           }, dReady);
         }); });
       }
@@ -4332,7 +4457,9 @@
         root.className = 'fb-root fb-persp';
         root.style.flexDirection = 'column';
         root.style.overflow = 'visible';
-        root.style.paddingTop = '92px';
+        /* headroom for the standing flap and the card drawn up out of
+           the mouth in front of it */
+        root.style.paddingTop = 'min(280px, 72vw)';
         var env = makeEnvelope({ seal: true, cardSrc: COVERS[data.cover].src });
         root.appendChild(env.el);
         var bk = makeBook(data);
