@@ -364,9 +364,9 @@
          (5:7, exactly the fallback book's width): the card inside fills
          it edge to edge with only a hair of clearance, and is drawn
          straight up out of the mouth in front of the standing flap */
-      .fb-env{ position:relative; width:min(258px,72vw); aspect-ratio:5/7; margin:10px auto; transition:transform 1.05s cubic-bezier(.55,.02,.3,1), opacity .7s ease; }
+      .fb-env{ position:relative; width:min(258px,72vw); aspect-ratio:5/7; margin:10px auto; perspective:1100px; transition:transform 1.05s cubic-bezier(.55,.02,.3,1), opacity .7s ease; }
       @media (min-width:760px){ .fb-env{ width:272px; } }
-      .fb-env .env-back{ position:absolute; inset:0; border-radius:7px; background-size:100% 100%; box-shadow:0 24px 44px rgba(90,75,40,.22), 0 6px 18px rgba(90,75,40,.17), 0 0 0 1px rgba(122,102,74,.24); }
+      .fb-env .env-back{ position:absolute; inset:0; border-radius:7px; background-size:100% 100%; box-shadow:0 24px 44px rgba(90,75,40,.26), 0 6px 18px rgba(90,75,40,.19), 0 0 0 1px rgba(110,90,58,.42); }
       .fb-env .env-card{ position:absolute; left:2px; right:2px; top:3px; bottom:3px; border-radius:4px; overflow:hidden; background:#F7F3EA; box-shadow:0 4px 14px rgba(90,75,40,.16); transition:transform 1s cubic-bezier(.55,.02,.3,1), opacity .6s ease; z-index:2; }
       .fb-env .env-card img{ width:100%; height:100%; object-fit:cover; display:block; }
       /* extraction, phase one: the card rises 45% while the envelope
@@ -377,19 +377,26 @@
          just clear of the standing flap's tip — then sinks into it
          (the 装封 insert animation) */
       .fb-env.pre .env-card{ transform:translateY(-56%); }
-      .fb-env .env-pocket{ position:absolute; inset:0; border-radius:7px; z-index:3; background-size:100% 100%; box-shadow:inset 0 0 0 1px rgba(122,102,74,.30); }
-      .fb-env .env-flap{ position:absolute; left:0; right:0; top:0; height:52%; z-index:4; transform-origin:top center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.55,.02,.3,1); }
+      /* the pocket is the envelope's front silhouette: a definite warm-
+         grey ring plus a firmer cast shadow draw the whole outline on
+         the pale stage ground, on top of the inner edge line */
+      .fb-env .env-pocket{ position:absolute; inset:0; border-radius:7px; z-index:3; background-size:100% 100%; box-shadow:0 22px 40px rgba(90,75,40,.24), 0 6px 16px rgba(90,75,40,.18), 0 0 0 1.5px rgba(110,90,58,.48), inset 0 0 0 1px rgba(110,90,58,.30); }
+      /* ONE single-sided flap sheet (no backface / preserve-3d pair —
+         that combination is exactly what kept vanishing in real
+         browsers mid-draw): the sheet swings up on its top-edge hinge,
+         and at the edge-on midpoint of the swing its background is
+         swapped to the pre-flipped lining, so the standing petal shows
+         the scarlet star field the rest of the way, in every browser */
+      .fb-env .env-flap{ position:absolute; left:0; right:0; top:0; height:52%; z-index:4; transform-origin:top center; transition:transform .85s cubic-bezier(.55,.02,.3,1); }
       /* once open, the standing flap drops behind the rising card, so the
          card comes out of the mouth IN FRONT of the scarlet lining */
       .fb-env.open .env-flap{ transform:rotateX(180deg); z-index:1; }
-      .fb-env .flap-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; clip-path:polygon(0% 0%, 100% 0%, 97% 30%, 84% 60%, 64% 85%, 50% 100%, 36% 85%, 16% 60%, 3% 30%); }
+      .fb-env .flap-face{ position:absolute; inset:0; clip-path:polygon(0% 0%, 100% 0%, 97% 30%, 84% 60%, 64% 85%, 50% 100%, 36% 85%, 16% 60%, 3% 30%); }
       .fb-env .flap-front{ background-size:100% 100%; }
-      /* the back face's own rotateX(180) about its centre mirrors its
-         content vertically inside the flap box, so the lining face is
-         authored pre-flipped: petal tip at the box top and the lining
-         image upside down — once the flap stands open, tip, star field
-         and hinge band all land the right way up, band at the hinge */
-      .fb-env .flap-back{ transform:rotateX(180deg); background-size:100% 100%; clip-path:polygon(50% 0%, 64% 15%, 84% 40%, 97% 70%, 100% 100%, 0% 100%, 3% 70%, 16% 40%, 36% 15%); }
+      /* a warm taupe plate a whisker lower than the sheet: it peeks out
+         along the petal's curved edge as a soft outline, closed or
+         standing, without ever covering the face it rims */
+      .fb-env .flap-edge{ position:absolute; inset:0; transform:translateY(1.6px); background:linear-gradient(180deg,#C4B28C,#AE9A72); clip-path:polygon(0% 0%, 100% 0%, 97% 30%, 84% 60%, 64% 85%, 50% 100%, 36% 85%, 16% 60%, 3% 30%); }
       .fb-env .env-seal{ position:absolute; left:50%; top:53%; translate:-50% -50% 10px; width:66px; height:66px; z-index:5; border-radius:48% 52% 55% 45% / 52% 47% 53% 48%; border:0; cursor:pointer; padding:0;
         background:radial-gradient(circle at 36% 30%, #c94045, #A01E22 48%, #84161a 78%, #6d1114);
         box-shadow:0 10px 22px rgba(90,30,30,.35), inset 0 2px 5px rgba(255,200,180,.5), inset 0 -6px 10px rgba(60,5,8,.5);
@@ -2176,8 +2183,8 @@
     /* ---------- 3D envelope: card-sized body, petal flap with scarlet
        star lining, 3D wax seal ---------- */
     /* ---------- envelope paper & flap lining, sampled from the reference
-       video frames: warm cream cotton paper (base #DCD0B6 — the sampled
-       cream taken one clear step deeper, so the envelope's outline
+       video frames: warm cream cotton paper (base #D8C9A9 — the sampled
+       cream taken two clear steps deeper, so the envelope's outline
        stands on the page's pale ground as it does in the video) with
        fine horizontal fibres and soft mottling; the flap
        lining is deep scarlet (base #A3271E, sampled at ~2s) carrying a
@@ -2211,29 +2218,32 @@
       /* hinge band at the canvas top (= the edge that meets the mouth):
          thin pale line, a row of larger white stars, thin pale line */
       x.fillStyle = 'rgba(247,227,220,0.95)';
-      x.fillRect(0, 10, W, 2.6); x.fillRect(0, 56, W, 2.6);
-      for(var b = 0; b * 64 < W + 64; b++)
-        star8(x, b * 64 + 32, 33, 13.5, '#FFF1E6');
-      /* staggered field of 8-point stars below the band — drawn large
-         and sharp-pointed enough (r 11.5, inner 0.36) to read as stars,
-         not dots, at normal viewing distance */
-      var sx = 64, sy = 47;
+      x.fillRect(0, 10, W, 2.6); x.fillRect(0, 58, W, 2.6);
+      for(var b = 0; b * 76 < W + 76; b++)
+        star8(x, b * 76 + 38, 34, 15.5, '#FFF1E6', 0.4);
+      /* staggered field of 8-point stars below the band — sized for the
+         flap's real display width (~230–280px against this 640px canvas,
+         a ≈0.4× scale): r 17 lands ≈13–14px across on screen with the
+         points still separated, so each mark reads as a STAR, never a
+         dot; the grid is thinned out to match (92×66) and the inner
+         radius pulled in to 0.33 so the eight points stay sharp */
+      var sx = 92, sy = 66;
       for(var row = 0; ; row++){
-        var cy = 84 + row * sy;
-        if(cy > H + 12) break;
+        var cy = 96 + row * sy;
+        if(cy > H + 14) break;
         var off = (row % 2) ? sx / 2 : 0;
         for(var col = -1; col * sx < W + sx; col++)
-          star8(x, col * sx + off + sx / 2, cy, 11.5, '#F7E3DC', 0.36);
+          star8(x, col * sx + off + sx / 2, cy, 17, '#F7E3DC', 0.33);
       }
       return c;
     }
     function envPaperCanvas(w, h, fold){
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       var x = c.getContext('2d');
-      /* a clear step deeper than the page's cream background, so the
+      /* two clear steps deeper than the page's cream background, so the
          envelope's outline stands on the pale ground (the video's
          envelope is equally distinct) — still warm cream, fibres kept */
-      x.fillStyle = '#DCD0B6'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#D8C9A9'; x.fillRect(0, 0, w, h);
       /* fine horizontal cotton fibres — silk-thin light and dark strands */
       for(var i = 0; i < w * 1.5; i++){
         var y0 = Math.random() * h, x0 = Math.random() * w, len = 8 + Math.random() * 30;
@@ -2293,7 +2303,7 @@
          the card slips in edge to edge with no margin around it */
       var EW = CARD_W * 1.02, EH = CARD_H * 1.02, FD = EH * 0.52;
       var group = new THREE.Group();
-      var creamMat2 = paperMaterial('watercolor'); creamMat2.color = new THREE.Color(0xDACFB2);
+      var creamMat2 = paperMaterial('watercolor'); creamMat2.color = new THREE.Color(0xD6C5A2);
       /* front body: one plain panel carrying the fibre paper and the
          faint fold diagonals, exactly as the video's envelope front */
       var frontTex = new THREE.CanvasTexture(envPaperCanvas(640, 896, true));
@@ -2308,11 +2318,16 @@
       linTex.encoding = THREE.sRGBEncoding; linTex.anisotropy = 4;
       linTex.wrapS = linTex.wrapT = THREE.ClampToEdgeWrapping;
       linTex.repeat.set(1 / EW, 1 / FD); linTex.offset.set(0.5, 1);
-      /* the lining is UNLIT on purpose: scene light + the room env map
-         lifted the standard material's scarlet well past the sampled
-         #A3271E toward a bright red, so the baked colour is shown
-         exactly as painted, like a printed lining */
+      /* the lining is UNLIT and UNTONE-MAPPED on purpose: scene light +
+         the room env map lifted the standard material's scarlet well
+         past the sampled #A3271E toward a bright red, and even as a
+         basic material the renderer's ACES filmic curve still remapped
+         it (≈#BD1C18 on screen — the "bright red" seen in verification,
+         while the texture itself sampled exactly #A3271E). With
+         toneMapped off, the baked colour reaches the screen exactly as
+         painted, like a printed lining */
       var linMat = new THREE.MeshBasicMaterial({ map: linTex, side: THREE.DoubleSide });
+      linMat.toneMapped = false;
       /* flap outside: the same fibre paper over the same bounding box */
       var flapTex = new THREE.CanvasTexture(envPaperCanvas(512, 374, false));
       flapTex.encoding = THREE.sRGBEncoding; flapTex.anisotropy = 4;
@@ -2320,6 +2335,15 @@
       flapTex.repeat.set(1 / EW, 1 / FD); flapTex.offset.set(0.5, 1);
       var flapMat = paperMaterial('watercolor'); flapMat.map = flapTex; flapMat.color = new THREE.Color(0xffffff);
       flapMat.envMapIntensity = 0.3;
+      /* silhouette rim: a warm taupe plate a hair larger than the body,
+         parked just behind the back panel — the lit paper alone melted
+         into the pale stage ground, so this plate is what draws the
+         envelope's outline on every side, in every scene that uses this
+         envelope. Unlit + untone-mapped so its tone never drifts */
+      var rimMat = new THREE.MeshBasicMaterial({ color: 0xAE9A72 });
+      rimMat.toneMapped = false;
+      var rim = new THREE.Mesh(new THREE.PlaneGeometry(EW * 1.018, EH * 1.018), rimMat);
+      rim.position.z = -0.072; group.add(rim);
       /* back panel — its front face is the envelope's interior, which
          stays plain paper (the scarlet lining lives on the flap only) */
       var back = new THREE.Mesh(new THREE.BoxGeometry(EW, EH, 0.03), creamMat2);
@@ -2338,8 +2362,12 @@
         s.closePath();
         var geo = new THREE.ShapeGeometry(s, 24);
         var outer = new THREE.Mesh(geo, flapMat);
+        /* the petal's own rim: the same shape scaled 3% about the hinge,
+           sandwiched between paper and lining — a warm taupe edge line
+           around the flap's curve, closed or standing */
+        var rim2 = new THREE.Mesh(geo, rimMat); rim2.scale.set(1.03, 1.03, 1); rim2.position.z = -0.003;
         var inner = new THREE.Mesh(geo, linMat); inner.position.z = -0.006;
-        var holder = new THREE.Group(); holder.add(outer); holder.add(inner);
+        var holder = new THREE.Group(); holder.add(outer); holder.add(rim2); holder.add(inner);
         holder.position.set(0, EH / 2, 0.075);
         group.add(holder); flaps.top = holder;
       })();
@@ -3599,26 +3627,30 @@
       }
       var cam = Receive.camera;
       var tl = gsap.timeline();
-      /* one tap on the wax: the flap swings up to 165° on its top-edge
-         hinge and STANDS above the envelope for the whole draw, scarlet
-         star lining facing the viewer, leaning back far enough that
-         the card passes in front of it; the seal rides its tip */
+      /* STRICT four phases, as the reference opening plays them:
+         1) one tap on the wax — the flap swings up to 165° on its
+            top-edge hinge, seal riding its tip (0 → 0.8s);
+         2) the flap STANDS SETTLED above the envelope, scarlet star
+            lining facing the viewer, for a ~0.35s beat — the card does
+            not move until the flap is fully standing (0.8 → 1.15s);
+         3) the card is drawn 45% up out of the mouth in front of the
+            standing flap, its sides flush with the envelope's inner
+            walls — the flap never leaves the picture behind it
+            (1.15 → 2.3s);
+         4) only once the card is fully drawn does the envelope sink
+            away and fade WITH the flap still standing on it, while the
+            card — keeping the very scale it had inside — settles to
+            the centre (2.55 → 3.5s). No frame ever shows the card
+            half-drawn with the flap already gone. */
       tl.to(env.flaps.top.rotation, { x: 2.88, duration: 0.8, ease: 'power2.inOut' }, 0)
         /* widen the framing: envelope + standing flap + the rising card
            are together far taller than the sealed envelope alone */
-        .to(cam.position, { z: 10.7, y: 0.8, duration: 1.3, ease: 'power2.inOut' }, 0.4)
-        /* phase one: the card is drawn 45% up out of the mouth, in
-           front of the standing flap, its sides flush with the
-           envelope's inner walls — the flap's tip still clears the
-           card's top edge, so the scarlet petal stays in the picture */
-        .to(book.group.position, { y: 1.47, duration: 1.15, ease: 'power2.inOut' }, 0.75)
-        /* phase two: the empty envelope sinks away and fades WITH the
-           flap still standing on it, while the card — keeping the very
-           scale it had inside — settles to the centre */
-        .to(env.group.position, { y: -4.6, duration: 0.95, ease: 'power2.in' }, 2.05)
-        .to(fade, { o: 0, duration: 0.95, ease: 'power2.in', onUpdate: applyFade }, 2.05)
-        .to(book.group.position, { y: 0, z: 0.4, duration: 0.95, ease: 'power2.inOut' }, 2.1)
-        .to(cam.position, { z: 8.8, y: 0.15, duration: 0.95, ease: 'power2.inOut' }, 2.1)
+        .to(cam.position, { z: 10.7, y: 0.8, duration: 1.5, ease: 'power2.inOut' }, 0.45)
+        .to(book.group.position, { y: 1.47, duration: 1.15, ease: 'power2.inOut' }, 1.15)
+        .to(env.group.position, { y: -4.6, duration: 0.95, ease: 'power2.in' }, 2.55)
+        .to(fade, { o: 0, duration: 0.95, ease: 'power2.in', onUpdate: applyFade }, 2.55)
+        .to(book.group.position, { y: 0, z: 0.4, duration: 0.95, ease: 'power2.inOut' }, 2.6)
+        .to(cam.position, { z: 8.8, y: 0.15, duration: 0.95, ease: 'power2.inOut' }, 2.6)
         .set(env.group, { visible: false })
         .call(function(){
           R.state = 'out';
@@ -3769,18 +3801,7 @@
         if(!liningCache) liningCache = url(liningCanvas());
         return liningCache;
       }
-      /* the flap-back face renders its background vertically mirrored
-         (see .flap-back), so its lining is served pre-flipped */
-      var liningFlipCache = null;
-      function liningFlipURL(){
-        if(liningFlipCache) return liningFlipCache;
-        var src = liningCanvas();
-        var c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-        var x = c.getContext('2d');
-        x.translate(0, src.height); x.scale(1, -1); x.drawImage(src, 0, 0);
-        liningFlipCache = url(c);
-        return liningFlipCache;
-      }
+
       /* the envelope's fibre paper as a data URL — the same painter the
          3D path maps onto its panels, fold diagonals included or not */
       var envPaperCache = {};
@@ -3947,11 +3968,10 @@
         var pocket = document.createElement('div'); pocket.className = 'env-pocket';
         pocket.style.backgroundImage = 'url(' + envPaperURL(true) + ')';
         var flap = document.createElement('div'); flap.className = 'env-flap';
+        var fedge = document.createElement('div'); fedge.className = 'flap-edge';
         var ff = document.createElement('div'); ff.className = 'flap-face flap-front';
         ff.style.backgroundImage = 'url(' + envPaperURL(false) + ')';
-        var fbk = document.createElement('div'); fbk.className = 'flap-face flap-back';
-        fbk.style.backgroundImage = 'url(' + liningFlipURL() + ')';
-        flap.appendChild(ff); flap.appendChild(fbk);
+        flap.appendChild(fedge); flap.appendChild(ff);
         env.appendChild(back); env.appendChild(card); env.appendChild(pocket); env.appendChild(flap);
         var seal = null;
         if(opts.seal){
@@ -3965,7 +3985,21 @@
           seal.style.top = '96%';
           flap.appendChild(seal);
         }
-        return { el: env, seal: seal, card: card, flap: flap };
+        return { el: env, seal: seal, card: card, flap: flap, face: ff };
+      }
+      /* swap the single flap sheet's painting: paper outside ↔ scarlet
+         lining inside. The lining is served AS AUTHORED (band at the
+         canvas top): the standing sheet is seen from its back, which
+         mirrors it vertically once about the hinge — so the canvas top
+         lands at the hinge and the tip at the top, band hugging the
+         hinge edge exactly as in the video. (A pre-flipped copy would
+         be mirrored twice and park the band at the tip — the bug the
+         close-up capture caught.) Callers swap at the swing's edge-on
+         midpoint, where the sheet is a hairline and the change is
+         invisible */
+      function setFlapFace(env, lining){
+        if(env && env.face)
+          env.face.style.backgroundImage = 'url(' + (lining ? liningURL() : envPaperURL(false)) + ')';
       }
 
       /* ---------- home: DOM fan carousel ---------- */
@@ -4435,6 +4469,9 @@
         var env = makeEnvelope({ cardSrc: COVERS[state.cover].src });
         env.card.style.transitionDuration = '1.35s';
         env.el.classList.add('pre'); env.el.classList.add('open');
+        /* the envelope enters already standing open, so the sheet must
+           wear its lining from the first painted frame */
+        setFlapFace(env, true);
         root.appendChild(env.el);
         stage.appendChild(root);
         $('pressWrap').style.display = 'none';
@@ -4443,6 +4480,10 @@
         requestAnimationFrame(function(){ requestAnimationFrame(function(){
           env.el.classList.remove('pre');
           setTimeout(function(){ if(view === 'seal') env.el.classList.remove('open'); }, dIn);
+          /* at the closing swing's edge-on midpoint the sheet takes its
+             paper face back (invisible swap, same instant logic as the
+             receive side's opening swap) */
+          setTimeout(function(){ if(view === 'seal') setFlapFace(env, false); }, dIn + (reducedMotion ? 0 : 425));
           setTimeout(function(){
             if(view !== 'seal') return;
             $('pressWrap').style.display = '';
@@ -4555,15 +4596,22 @@
         $('recvHint').textContent = '';
         if(R.data.music) Music.start(R.data.music);
         var env = recvRefs.env;
-        /* one tap: the flap flips up with the seal on its tip and
-           STANDS above the envelope, lining out, for the whole draw */
+        /* STRICT four phases, as the reference opening plays them:
+           1) one tap — the flap sheet swings up on its top-edge hinge
+              with the seal riding its tip (0 → 0.85s); at the swing's
+              edge-on midpoint the sheet takes its scarlet lining;
+           2) the flap STANDS SETTLED above the envelope, lining out,
+              for a ~0.35s beat — the card does not move yet;
+           3) the card rises 45% in front of the standing flap, whose
+              tip still clears the card's top edge (1.2 → 2.35s);
+           4) only then does the envelope sink and fade WITH the flap
+              still standing on it ('open' is never removed), while the
+              card keeps rising clear of the descending mouth; the
+              centred card is left behind. No frame can show the card
+              half-drawn with the flap already gone. */
         env.el.classList.add('open');
-        /* phase one: the card rises 45% in front of the standing flap —
-           the flap's tip still clears the card's top edge */
-        setTimeout(function(){ env.el.classList.add('out'); }, 900);
-        /* phase two: the envelope sinks and fades WITH the flap still
-           standing on it, while the card keeps rising clear of the
-           descending mouth; the centred card is left behind */
+        setTimeout(function(){ setFlapFace(env, true); }, reducedMotion ? 0 : 420);
+        setTimeout(function(){ env.el.classList.add('out'); }, reducedMotion ? 60 : 1200);
         setTimeout(function(){
           env.el.classList.add('gone');
           recvRefs.book.root.style.display = '';
@@ -4571,8 +4619,8 @@
           $('recvTitle').textContent = R.data.to ? (lang === 'zh' ? '给 ' + R.data.to + ' 的卡片' : 'A card for ' + R.data.to) : t('recvForYou');
           $('recvHint').textContent = t('recvHintOut');
           $('recvHint').classList.add('pulse-hint');
-        }, 2150);
-        setTimeout(function(){ env.el.style.display = 'none'; }, 3300);
+        }, reducedMotion ? 300 : 2600);
+        setTimeout(function(){ env.el.style.display = 'none'; }, reducedMotion ? 900 : 3750);
       }
       function recvFlipOpen(){
         if(R.state !== 'out' || !recvRefs) return;
