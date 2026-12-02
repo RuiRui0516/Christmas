@@ -290,6 +290,12 @@
       .fb-face .fb-gold{ object-fit:fill; will-change:transform; }
       @keyframes fbShimmer{ from{ transform:translate(-3px,-2px) scale(1.015); } to{ transform:translate(3px,2px) scale(1.03); } }
       .fb-tilt{ transition:transform .45s ease; transform-style:preserve-3d; }
+      /* editor card gestures: the browser must never take a horizontal drag
+         over as scrolling (touch-emulating browsers included), and card
+         images must never start a native HTML drag — both silently ate
+         drag rotation in real browsers */
+      #edStage .fb-root{ touch-action:none; }
+      .fb-face img, .fb-pageR img, .fb-fan-card img{ -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
       /* fallback fan carousel (home) */
       .fb-fan{ position:relative; width:100%; height:398px; perspective:1300px; touch-action:pan-y; overflow:visible; }
       @media (max-width:640px){ .fb-fan{ height:356px; } }
@@ -1515,12 +1521,13 @@
       x.lineWidth = 2.4; x.strokeRect(24, 24, TEX_W - 48, TEX_H - 48);
       x.lineWidth = 1; x.strokeRect(35, 35, TEX_W - 70, TEX_H - 70);
       /* ONE ink for all four text parts — greeting, body, Merry Christmas,
-         signature: deep brown #3A2614, never a washed-out grey or a pale
+         signature: deep brown #2E1F0E, never a washed-out grey or a pale
          per-cover tint. This single drawTextPage feeds EVERY render path —
          the 3D page texture (makePageTexture in buildBook) and the fallback
-         DOM page image (renderText in makeBook) — so home preview, editor
-         and receive all show this exact page. */
-      var ink = '#3A2614';
+         page image (renderText in FB.makeBook) — there is no separate
+         DOM/CSS rendering of the page text anywhere, so home preview,
+         editor and receive all show this exact page. */
+      var ink = '#2E1F0E';
       function drawStickerImg(idx, sx, sy, size, alpha){
         var img = stickerImgs[idx];
         if(!img || !img.complete || !img.naturalWidth) return;
@@ -1540,11 +1547,12 @@
       x.font = '62px "Great Vibes", cursive';
       var dear = (lang === 'zh' ? '亲爱的 ' : 'Dear ') + (data.to || (lang === 'zh' ? '朋友' : 'friend'));
       x.fillText(dear, 74, dearY, TEX_W - 148);
-      x.font = data.cover === 3 ? 'italic 40px "Playfair Display", "Noto Serif SC", serif' : '43px "Noto Serif SC", "Playfair Display", serif';
-      /* body copy at 43px on the 896px-tall page ≈ 4.8% of the page height
-         (it was 33px ≈ 3.7%, which rendered as ~11–12px of pale grey at
-         editor size) — same deep #3A2614 ink as every other text part,
-         with generous leading */
+      x.font = data.cover === 3 ? 'italic 600 49px "Playfair Display", "Noto Serif SC", serif' : '600 49px "Noto Serif SC", "Playfair Display", serif';
+      /* body copy at 49px on the 896px-tall page = 5.5% of the page height,
+         weight 600 so the strokes stay solid when the page is scaled down
+         to editor size (at 43px regular weight the thin serif strokes
+         anti-aliased into ~12–13px of pale grey-brown against the cream
+         page) — same deep #2E1F0E ink as every other text part */
       x.fillStyle = ink;
       /* the right page must never look unfinished: fall back to the default
          blessing and a default signature whenever data is missing */
@@ -1553,7 +1561,7 @@
       var ly = dearY + 98;
       /* long blessings get a slightly tighter leading so up to 8 lines still
          fit above the signature instead of being cut off mid-sentence */
-      var lh = lines.length > 6 ? 58 : 64;
+      var lh = lines.length > 6 ? 60 : 68;
       lines.slice(0, 8).forEach(function(ln){ x.fillText(ln, 76, ly); ly += lh; });
       x.font = '50px "Great Vibes", cursive';
       x.fillStyle = ink;
@@ -1816,9 +1824,9 @@
           if(!this.dragging) return;
           var dx = x - this.lastX, dy = y - this.lastY;
           this.lastX = x; this.lastY = y;
-          this.ry = clamp(this.ry + dx * 0.011, -3.05, 3.05); /* past 120°: the paper back shows */
+          this.ry = clamp(this.ry + dx * 0.01484, -3.0543, 3.0543); /* 0.85°/px, clamped ±175°: past 120° the paper back shows */
           this.rx = clamp(this.rx + dy * 0.006, -0.6, 0.6);
-          this.vy = dx * 0.011;
+          this.vy = dx * 0.01484;
           this.velY = this.vy;
         },
         up: function(){ this.dragging = false; },
@@ -1914,7 +1922,7 @@
         var centre = this.rot / 0.545;
         /* flat, wide hand fan — same FAN table as the DOM fallback: selected
            card centre-front and square-on at 0.98; ±1 offset 0.62 card widths,
-           turned a shallow 16° at 0.88 scale; ±2 offset 1.40, 24°, 0.82 with a
+           turned a shallow 14° at 0.88 scale; ±2 offset 1.48, 24°, 0.82 with a
            shallow depth step, so perspective foreshortening stays small.
            Projected geometry (camera at 9.4): the ±2 card keeps ≈67% of the
            centre card's width visible, and the moon cover's navy disc (which
@@ -1923,8 +1931,8 @@
            at 1.18 the disc's inner edge still slid under the ±1 card. */
         var FAN = [
           { dx: 0,    rot: 0,  s: 0.98, z: 0.30 },
-          { dx: 0.62, rot: 16, s: 0.88, z: -0.10 },
-          { dx: 1.40, rot: 24, s: 0.82, z: -0.34 }
+          { dx: 0.62, rot: 14, s: 0.88, z: -0.10 },
+          { dx: 1.48, rot: 24, s: 0.82, z: -0.34 }
         ];
         function fanAt(ao){
           var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
@@ -2180,8 +2188,19 @@
           self.lastDown = { x: e.clientX, y: e.clientY };
           startX = e.clientX;
           if(edMode === 'cover'){
-            /* right-edge strip starts a leaf flip toward inside view */
-            if(px > 0.72){ mode = 'flip'; }
+            /* only the cover's OWN rightmost 15% edge band starts a leaf
+               flip; a horizontal drag anywhere else on the card orbits the
+               whole card (OrbitCard: 0.85°/px, clamped ±175°). The band is
+               computed from the cover's projected edges, not the canvas. */
+            var strip = 0.72;
+            if(self.card && self.card.group && self.camera){
+              self.card.group.updateWorldMatrix(true, false);
+              var vL = new THREE.Vector3(-CARD_W / 2, 0, 0).applyMatrix4(self.card.group.matrixWorld).project(self.camera);
+              var vR = new THREE.Vector3(CARD_W / 2, 0, 0).applyMatrix4(self.card.group.matrixWorld).project(self.camera);
+              var fl = vL.x * 0.5 + 0.5, fr = vR.x * 0.5 + 0.5;
+              if(fr > fl + 0.05) strip = fr - 0.15 * (fr - fl);
+            }
+            if(px > strip){ mode = 'flip'; }
             else { mode = 'orbit'; orbitCtl = self.orbit; orbitCtl.down(e.clientX, e.clientY); }
           } else { mode = 'orbit'; orbitCtl = self.bookOrbit; orbitCtl.down(e.clientX, e.clientY); }
           canvas.setPointerCapture(e.pointerId);
@@ -2704,12 +2723,18 @@
         return d;
       }catch(e){ return null; }
     }
+    /* share links point at the card's canonical public address (its
+       GitHub Pages home), never at this page's own URL — inside an
+       embedded viewer that address is an internal one the recipient
+       cannot open. The receive side reads the #c= payload from whatever
+       address the link was opened on, so the same file works everywhere. */
+    var PUBLIC_CARD_URL = 'https://ruirui0516.github.io/Christmas/';
     function buildShareLink(){
       var data = snapshotData();
       data.to = $('sendTo').value.trim() || data.to;
       data.unlock = currentUnlock();
       data.v = 2;
-      return location.href.split('#')[0] + '#c=' + encodeCard(data);
+      return PUBLIC_CARD_URL + '#c=' + encodeCard(data);
     }
     $('sendBtn').addEventListener('click', function(){
       state.to = $('sendTo').value.trim() || state.to;
@@ -3124,6 +3149,9 @@
               });
             } else { this.fitScale = 1; this.composeTilt(0, 0); }
           } };
+        /* card images never start a native HTML drag — a native drag eats
+           the pointermove stream and silently truncates card drags */
+        Array.prototype.forEach.call(root.querySelectorAll('img'), function(im){ im.draggable = false; });
         return api;
       }
       function attachTilt(bk){
@@ -3134,7 +3162,7 @@
           var r = bk.root.getBoundingClientRect();
           var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
           st.px = px; st.hover = true;
-          st.trx = -((py - 0.5) * 12); st.try_ = (px - 0.5) * 24;
+          st.trx = -((py - 0.5) * 12); st.try_ = (px - 0.5) * 28; /* ±14° */
           st.tx = (px - 0.5) * 15; st.ty = (py - 0.5) * 11;
         });
         bk.root.addEventListener('pointerleave', function(){
@@ -3194,16 +3222,17 @@
         var stage = $('homeStage');
         var fan = document.createElement('div'); fan.className = 'fb-fan';
         var cards = [], inners = [], golds = [], sheens = [];
-        /* hover tilt state: targets are set geometrically at fan level by
-           cardAtPoint (full outer-frame rectangles); the lerped values are
-           applied to the inner card element only */
+        /* hover tilt state: targets are set at fan level from the pointer's
+           position relative to the stage centre (see the pointermove handler
+           — no hit test, no capability gate); the lerped values are applied
+           to the centre card's inner element only */
         var tiltHover = { i: -1, ry: 0, rx: 0 };
         var curTilt = [{ ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }];
         COVERS.forEach(function(c, i){
           var wrap = document.createElement('div'); wrap.className = 'fb-fan-wrap';
           var d = document.createElement('div'); d.className = 'fb-fan-card';
-          var im = document.createElement('img'); im.src = c.src; im.alt = '';
-          var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = '';
+          var im = document.createElement('img'); im.src = c.src; im.alt = ''; im.draggable = false;
+          var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = ''; gd.draggable = false;
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
           d.appendChild(im); d.appendChild(gd); d.appendChild(sh);
           wrap.appendChild(d);
@@ -3243,7 +3272,7 @@
           var cardW = cards[0] ? cards[0].offsetWidth : 222;
           /* flat, wide hand fan — same FAN table as the 3D carousel: selected
              card centre-front and square-on at 0.98; ±1 offset 0.62 card
-             widths, turned a shallow 16° at 0.88 scale; ±2 offset 1.40, 24°,
+             widths, turned a shallow 14° at 0.88 scale; ±2 offset 1.48, 24°,
              0.82, with shallow depth steps (−30/−64px against the fan's
              1300px perspective) so foreshortening stays small. Projected
              geometry, centre card = 0.98 wide: ±1 keeps ≈54% of the centre
@@ -3254,8 +3283,8 @@
              inner edge slid under the ±1 card and only ~25–30% showed. */
           var FAN = [
             { dx: 0,    rot: 0,  s: 0.98, z: 0 },
-            { dx: 0.62, rot: 16, s: 0.88, z: -30 },
-            { dx: 1.40, rot: 24, s: 0.82, z: -64 }
+            { dx: 0.62, rot: 14, s: 0.88, z: -30 },
+            { dx: 1.48, rot: 24, s: 0.82, z: -64 }
           ];
           function fanAt(ao){
             var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
@@ -3332,20 +3361,19 @@
             sh.style.opacity = i === ci ? '0.9' : '0';
             if(i === ci) sh.style.backgroundPosition = ((px * 160) - 30).toFixed(1) + '% 0';
           });
-          /* hover tilt, hit-tested geometrically against the cards' full
-             outer-frame rectangles (centre card first): ±14° rotateY,
-             ±9° rotateX across the hovered card */
+          /* hover tilt — NO capability gating of any kind: no (hover:hover)
+             or (pointer:fine) media queries exist in this page, and the tilt
+             no longer depends on a per-card hit test either. ANY pointermove
+             anywhere inside the fan stage drives the CENTRE card's tilt from
+             the pointer's position relative to the stage centre — ±14°
+             rotateY / ±9° rotateX — so mouse, pen and touch-emulating
+             browsers (which report no hover capability) all trigger it. */
           if(!dragging){
-            var hit = cardAtPoint(e.clientX, e.clientY);
-            if(hit){
-              var hpx = (e.clientX - hit.r.left) / Math.max(1, hit.r.width);
-              var hpy = (e.clientY - hit.r.top) / Math.max(1, hit.r.height);
-              tiltHover.i = hit.i;
-              tiltHover.ry = (hpx - 0.5) * 28;
-              tiltHover.rx = -((hpy - 0.5) * 18);
-              curTilt[hit.i].ry += (tiltHover.ry - curTilt[hit.i].ry) * 0.5;
-              curTilt[hit.i].rx += (tiltHover.rx - curTilt[hit.i].rx) * 0.5;
-            } else tiltHover.i = -1;
+            tiltHover.i = ci;
+            tiltHover.ry = clamp((px - 0.5) * 28, -14, 14);
+            tiltHover.rx = clamp(-((py - 0.5) * 18), -9, 9);
+            curTilt[ci].ry += (tiltHover.ry - curTilt[ci].ry) * 0.5;
+            curTilt[ci].rx += (tiltHover.rx - curTilt[ci].rx) * 0.5;
           }
         });
         fan.addEventListener('pointerleave', function(){
@@ -3408,6 +3436,18 @@
             if(pDown && Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y) > 8) return;
             H.exitPreview();
           });
+          /* redundant close paths, so a tap on EITHER page always lands no
+             matter which element a given browser hit-tests on the flipped
+             leaf (a plain root click alone missed taps on the left page in
+             a real browser): a pointerup tap on the root, plus a click
+             listener on each page element itself — left page (leaf back),
+             right page, and the leaf as a whole. exitPreview is idempotent. */
+          bk.root.addEventListener('pointerup', function(e){
+            if(pDown && Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y) <= 10) H.exitPreview();
+          });
+          bk.back.addEventListener('click', function(){ H.exitPreview(); });
+          bk.pageR.addEventListener('click', function(){ H.exitPreview(); });
+          bk.leaf.addEventListener('click', function(){ H.exitPreview(); });
           requestAnimationFrame(function(){ requestAnimationFrame(function(){ bk.setOpen(true); }); });
           $('homeFlipBtn').textContent = t('homeFlipBack');
         };
@@ -3454,38 +3494,66 @@
           if(bk.suppressClick) return;
           if(edMode === 'cover'){ E.flipAnim = true; setEdMode('inside'); }
         });
-        /* drag the closed card right around to its paper back — SYMMETRIC
-           both ways: one clamp, ±175°, pointer capture on the face so the
-           drag cannot be lost mid-way, and while dragging the hover tilt
-           loop is held off and the tilt element's CSS transition is
-           disabled, so nothing else rewrites or lags the rotation.
-           Sensitivity is 0.85°/px: a single ~600px sweep saturates the
-           ±175° clamp in either direction (and ~180px already passes
-           150°), so one drag lands flat on the paper back — no more
-           accumulating several short drags that stalled around 90–110°;
-           release flings with inertia, then springs smoothly back */
+        /* ONE gesture system for the whole card, bound at book-root level
+           (the previous version listened only on the cover face in cover
+           mode, so drags that started on any other layer — or were taken
+           over mid-gesture — rotated far less than the nominal rate, and
+           the open spread could not be dragged at all):
+           · CLOSED: a horizontal drag starting ANYWHERE on the card rotates
+             the whole card at exactly 0.85°/px, clamped ±175°, symmetric in
+             both directions — a single 600px sweep passes 150° while held
+             and saturates the clamp, landing flat on the paper back.
+             The ONLY exception is a drag that STARTS in the cover's own
+             rightmost 15% edge band: that is the flip-open gesture
+             (drag left past ~56px and the card opens to the spread).
+           · OPEN: a horizontal drag anywhere on the spread rotates the
+             whole spread at the same 0.85°/px, clamped ±175°.
+           Pointer capture is held on the root so the drag cannot be lost
+           mid-way; #edStage has touch-action:none and the card images are
+           draggable=false, so neither browser scrolling nor a native image
+           drag can eat the gesture; while dragging, the hover-tilt loop is
+           held off and the tilt transition disabled. Release flings with
+           inertia, then springs smoothly back; a drag never falls through
+           to the click handlers (suppressClick). */
         (function(){
           var drag = null;
-          bk.front.addEventListener('pointerdown', function(e){
-            if(edMode !== 'cover') return;
-            drag = { x: e.clientX, rot: bk.dragRot || 0, moved: false, lx: e.clientX, lt: performance.now(), vel: 0 };
+          bk.root.addEventListener('pointerdown', function(e){
+            if(e.button != null && e.button > 0) return;
+            var r = (edMode === 'cover' ? bk.front : bk.book).getBoundingClientRect();
+            if(e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return;
+            var edge = edMode === 'cover' && (e.clientX - r.left) / Math.max(1, r.width) > 0.85;
+            drag = { x: e.clientX, rot: bk.dragRot || 0, moved: false, edge: edge, lx: e.clientX, lt: performance.now(), vel: 0 };
             bk.holdTilt = true;
             bk.tilt.style.transition = 'none';
-            try{ bk.front.setPointerCapture(e.pointerId); }catch(err){}
+            /* capture is taken only once the gesture is confirmed a drag
+               (in pointermove below): capturing at pointerdown would
+               retarget the click event to the root and break tap-to-open,
+               tap-to-edit and tap-the-tree on the page elements */
           });
-          window.addEventListener('pointermove', function(e){
+          bk.root.addEventListener('pointermove', function(e){
             if(!drag) return;
             var dx = e.clientX - drag.x;
-            if(Math.abs(dx) > 6) drag.moved = true;
-            if(!drag.moved) return;
+            if(!drag.moved){
+              if(Math.abs(dx) <= 6) return;
+              drag.moved = true;
+              try{ bk.root.setPointerCapture(e.pointerId); }catch(err){}
+            }
+            if(drag.edge){
+              if(dx < -56){
+                drag = null;
+                bk.tilt.style.transition = ''; bk.holdTilt = false;
+                E.flipAnim = true; setEdMode('inside');
+              }
+              return;
+            }
             var now = performance.now(), dt = Math.max(1, now - drag.lt);
             drag.vel = (e.clientX - drag.lx) / dt * 0.85;
             drag.lx = e.clientX; drag.lt = now;
             bk.setDragRot(clamp(drag.rot + dx * 0.85, -175, 175));
           });
-          window.addEventListener('pointerup', function(){
+          function endDrag(){
             if(!drag) return;
-            var wasDrag = drag.moved, vel = drag.vel;
+            var wasDrag = drag.moved && !drag.edge, vel = drag.vel;
             drag = null;
             if(!wasDrag){
               bk.tilt.style.transition = ''; bk.holdTilt = false;
@@ -3493,15 +3561,18 @@
               return;
             }
             bk.suppressClick = true;
-            setTimeout(function(){ bk.suppressClick = false; }, 90);
+            setTimeout(function(){ bk.suppressClick = false; }, 120);
             bk.setDragRot(clamp((bk.dragRot || 0) + vel * 150, -175, 175));
             void bk.tilt.offsetWidth;
             bk.tilt.style.transition = 'transform .85s cubic-bezier(.22,1.36,.36,1)';
             bk.setDragRot(0);
             setTimeout(function(){ bk.tilt.style.transition = ''; bk.holdTilt = false; }, 900);
-          });
+          }
+          bk.root.addEventListener('pointerup', endDrag);
+          bk.root.addEventListener('pointercancel', endDrag);
         })();
         bk.back.addEventListener('click', function(ev){
+          if(bk.suppressClick) return;
           if(edMode !== 'inside') return;
           var r = bk.back.getBoundingClientRect();
           var px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
@@ -3509,6 +3580,7 @@
           else setEdMode('cover');
         });
         bk.pageR.addEventListener('click', function(ev){
+          if(bk.suppressClick) return;
           if(edMode !== 'inside') return;
           var r = bk.pageR.getBoundingClientRect();
           var py = (ev.clientY - r.top) / r.height;
