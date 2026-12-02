@@ -216,16 +216,19 @@
       .inline-edit.script textarea{ font-family:var(--script); }
       .inline-edit.serif textarea{ font-family:var(--body); line-height:1.7; }
       /* ---------- seal page ---------- */
+      /* before stamping there is NO wax on the flap tip — only a faint thin
+         circle outline marking where the seal will go. Holding it fills a
+         thin muted gray-red progress ring clockwise; the red wax itself
+         appears only at the moment the stamp lands. */
       .press-wrap{ position:absolute; left:50%; top:56%; translate:-50% -50%; z-index:6; width:118px; height:118px; }
-      .press-ring{ position:absolute; inset:0; transform:rotate(-90deg); }
-      .press-ring .bgc{ stroke:rgba(201,168,106,.30); }
-      .press-ring .fgc{ stroke:var(--gold); stroke-linecap:round; transition:none; }
-      .press-core{ position:absolute; inset:14px; border-radius:48% 52% 55% 45% / 52% 47% 53% 48%; border:0; cursor:pointer; padding:0;
-        background:radial-gradient(circle at 36% 30%, #c94045, #A01E22 48%, #84161a 78%, #6d1114);
-        box-shadow:0 10px 22px rgba(90,30,30,.35), inset 0 2px 5px rgba(255,200,180,.5), inset 0 -6px 10px rgba(60,5,8,.5);
-        display:grid; place-items:center; color:#f0d9a8; touch-action:none; user-select:none; -webkit-user-select:none; }
-      .press-core svg{ width:42px; height:42px; pointer-events:none; }
-      .press-core.pressing{ transform:scale(1.07); }
+      .press-ring{ position:absolute; inset:0; transform:rotate(-90deg); transition:transform .18s ease; pointer-events:none; }
+      .press-wrap.pressing .press-ring{ transform:rotate(-90deg) scale(1.045); }
+      .press-ring .bgc{ stroke:rgba(169,113,107,.32); }
+      .press-ring .fgc{ stroke:#a9716b; stroke-linecap:round; transition:none; }
+      .press-core{ position:absolute; inset:6px; border-radius:50%; border:0; cursor:pointer; padding:0;
+        background:transparent; box-shadow:none;
+        touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+      .press-core:focus-visible{ outline:2px solid rgba(169,113,107,.65); outline-offset:3px; }
       /* ---------- send page ---------- */
       .send-grid{ display:grid; grid-template-columns:minmax(0,1fr) 430px; gap:20px; align-items:start; margin-top:18px; }
       @media (max-width:900px){ .send-grid{ grid-template-columns:1fr; } }
@@ -364,13 +367,21 @@
       .fb-env .env-card{ position:absolute; left:5.5%; right:5.5%; top:9%; bottom:11%; border-radius:4px; overflow:hidden; background:#F7F3EA; box-shadow:0 4px 14px rgba(90,75,40,.16); transition:transform 1s cubic-bezier(.55,.02,.3,1), opacity .6s ease; z-index:2; }
       .fb-env .env-card img{ width:100%; height:100%; object-fit:cover; display:block; }
       .fb-env.out .env-card{ transform:translateY(-58%) scale(1.04); }
+      /* making flow: the card starts raised above the open envelope, then
+         sinks down into it (the 装封 insert animation) */
+      .fb-env.pre .env-card{ transform:translateY(-82%) scale(1.02); }
       .fb-env .env-pocket{ position:absolute; inset:0; border-radius:7px; z-index:3; background:linear-gradient(160deg,#F4ecd7,#EFE3C6); clip-path:polygon(0 16%, 50% 54%, 100% 16%, 100% 100%, 0 100%); box-shadow:inset 0 0 0 1px rgba(201,168,106,.25); }
+      /* side folds: fill the two diagonal bands between the flap edge and
+         the pocket edge, so the card inside never peeks through the seams —
+         a sealed envelope reads as plain paper with fold lines only */
+      .fb-env .env-side{ position:absolute; inset:0; z-index:3; background:linear-gradient(160deg,#F4ecd7,#EFE3C6); clip-path:polygon(0 0, 50% 55%, 0 16%); }
+      .fb-env .env-side.right{ clip-path:polygon(100% 0, 50% 55%, 100% 16%); }
       .fb-env .env-flap{ position:absolute; left:0; right:0; top:0; height:55%; z-index:4; transform-origin:top center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.55,.02,.3,1); }
       .fb-env .flap-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; clip-path:polygon(0 0, 100% 0, 50% 100%); }
       .fb-env .flap-front{ background:linear-gradient(180deg,#F6EFDB,#EEE1C0); }
       .fb-env .flap-back{ transform:rotateX(180deg); background-size:120px; }
       .fb-env.open .env-flap{ transform:rotateX(180deg); }
-      .fb-env .env-seal{ position:absolute; left:50%; top:53%; translate:-50% -50%; width:66px; height:66px; z-index:5; border-radius:48% 52% 55% 45% / 52% 47% 53% 48%; border:0; cursor:pointer; padding:0;
+      .fb-env .env-seal{ position:absolute; left:50%; top:53%; translate:-50% -50% 10px; width:66px; height:66px; z-index:5; border-radius:48% 52% 55% 45% / 52% 47% 53% 48%; border:0; cursor:pointer; padding:0;
         background:radial-gradient(circle at 36% 30%, #c94045, #A01E22 48%, #84161a 78%, #6d1114);
         box-shadow:0 10px 22px rgba(90,30,30,.35), inset 0 2px 5px rgba(255,200,180,.5), inset 0 -6px 10px rgba(60,5,8,.5);
         display:grid; place-items:center; color:#f0d9a8; }
@@ -380,7 +391,7 @@
       .fb-env.shake{ animation:fbShake .5s ease; }
       @keyframes fbShake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-7px);} 45%{ transform:translateX(6px);} 70%{ transform:translateX(-4px);} }
       .fb-confetti{ position:absolute; width:8px; height:12px; z-index:40; pointer-events:none; border-radius:1.5px; }
-      @media (prefers-reduced-motion: reduce){ .fb-face .fb-gold, .fb-fan-card .fb-gold{ animation:none; } .fb-goldsheen{ animation:none; } .fb-leaf, .fb-book, .fb-env .env-flap{ transition-duration:.01s; } }
+      @media (prefers-reduced-motion: reduce){ .fb-face .fb-gold, .fb-fan-card .fb-gold{ animation:none; } .fb-goldsheen{ animation:none; } .fb-leaf, .fb-book, .fb-env .env-flap, .fb-env .env-card{ transition-duration:.01s; } }
     </style>
   </head>
   <body>
@@ -560,12 +571,10 @@
         <canvas class="gl" id="sealCanvas" height="430"></canvas>
         <div class="press-wrap" id="pressWrap">
           <svg class="press-ring" viewBox="0 0 118 118" aria-hidden="true">
-            <circle class="bgc" cx="59" cy="59" r="55" fill="none" stroke-width="4"/>
-            <circle class="fgc" id="pressArc" cx="59" cy="59" r="55" fill="none" stroke-width="4" stroke-dasharray="345.6" stroke-dashoffset="345.6"/>
+            <circle class="bgc" cx="59" cy="59" r="55" fill="none" stroke-width="1.5"/>
+            <circle class="fgc" id="pressArc" cx="59" cy="59" r="55" fill="none" stroke-width="2.5" stroke-dasharray="345.6" stroke-dashoffset="345.6"/>
           </svg>
-          <button class="press-core" id="pressCore" type="button" aria-label="Press and hold the wax seal">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M32 8v48M14 18l36 28M50 18L14 46M32 8l-6 8M32 8l6 8M32 56l-6-8M32 56l6-8M14 18l10 1M14 18l1 10M50 46l-10-1M50 46l-1-10M50 18l-10 1M50 18l-1 10M14 46l10-1M14 46l1-10"/></svg>
-          </button>
+          <button class="press-core" id="pressCore" type="button" aria-label="Press and hold to stamp the wax seal"></button>
         </div>
       </div>
       <p class="hint" style="margin-top:14px" id="sealHint" data-i18n="sealHint">长按火漆 0.8 秒，圆环走满就封好了；松开太早会取消。</p>
@@ -711,8 +720,9 @@
         secMusic:'背景音乐', musicHint:'点曲名即可试听；对方拆开信封时，选中的这首会自动响起。',
         volLabel:'音量', volMute:'静音', volUnmute:'取消静音', mPlaying:'试听中', mSelected:'已选', mNone:'不放音乐',
         musicNames:['无音乐','铃儿响叮当','祝你圣诞快乐','平安夜'],
-        sealTitle:'最后一步：封上火漆', sealSub:'把卡片装进信封，长按火漆印章把它稳稳盖下去。',
-        sealHint:'长按火漆 0.8 秒，圆环走满就封好了；松开太早会取消。', sealDone:'封好了！',
+        sealTitle:'封装 · 盖上火漆', sealSub:'先把卡片装进信封、合上封口盖，再按住盖尖把火漆稳稳盖下去。',
+        sealInserting:'正在把卡片装进信封…',
+        sealHint:'按住火漆处 1 秒，盖上印章', sealDone:'封好了！',
         backBtn:'返回修改',
         sendTitle:'把这封信寄出去', sendSub:'整张卡片都会编码进链接里，不经过服务器。对方点开链接，看到的就是这一张。',
         sendToLabel:'寄给', sendWhenLabel:'什么时候送到',
@@ -721,7 +731,7 @@
         copyFail:'复制失败，请长按链接手动复制', previewBtn:'预览收卡效果',
         toLabel:'致',
         recvForYou:'有一封给你的圣诞信',
-        recvHintSeal:'轻点火漆，把信拆开',
+        recvHintSeal:'点一下火漆，拆开这封信',
         recvHintOut:'信取出来了——按住卡片右缘往左拖，把它翻开；拖动空白处可以整卡转动',
         recvHintOpen:'愿这张小小的卡片，陪你过一个暖冬。点一点左页的圣诞树试试。',
         lockedTitle:'这封信还没到开启的时候',
@@ -756,8 +766,9 @@
         secMusic:'Music', musicHint:'Tap a track to preview it; the selected one plays automatically when the envelope is opened.',
         volLabel:'Volume', volMute:'Mute', volUnmute:'Unmute', mPlaying:'Playing', mSelected:'Selected', mNone:'No music',
         musicNames:['No music','Jingle Bells','We Wish You a Merry Christmas','Silent Night'],
-        sealTitle:'Last Step: The Wax Seal', sealSub:'The card is tucked into its envelope — press and hold the wax stamp to seal it down.',
-        sealHint:'Press and hold the seal for 0.8s until the ring fills; letting go early cancels.', sealDone:'Sealed!',
+        sealTitle:'Sealing · The Wax Stamp', sealSub:'First the card slips into its envelope and the flap folds shut — then press and hold the flap tip to stamp the wax.',
+        sealInserting:'Tucking the card into its envelope…',
+        sealHint:'Press and hold the seal spot for 1 second to stamp it', sealDone:'Sealed!',
         backBtn:'Back to editing',
         sendTitle:'Send This Letter', sendSub:'The whole card is encoded into the link itself — no server involved. Whoever opens it sees this exact card.',
         sendToLabel:'Send to', sendWhenLabel:'When should it arrive?',
@@ -766,7 +777,7 @@
         copyFail:'Copy failed — long-press the link to copy it', previewBtn:'Preview the Opening',
         toLabel:'TO',
         recvForYou:'A Christmas letter has arrived for you',
-        recvHintSeal:'Tap the wax seal to open the letter',
+        recvHintSeal:'Tap the wax seal once to open this letter',
         recvHintOut:'The card is out — hold its right edge and drag left to flip it open; drag elsewhere to turn the whole card',
         recvHintOpen:'May this little card keep you warm all winter. Try tapping the tree on the left page.',
         lockedTitle:'This letter is not ready to open yet',
@@ -3019,7 +3030,7 @@
 
     /* ============================================================ SEAL PAGE — long-press wax */
     var SealPage = {
-      started: false, renderer: null, scene: null, camera: null, env: null, sealed: false, press: null,
+      started: false, renderer: null, scene: null, camera: null, env: null, sealed: false, press: null, book: null, insertTl: null,
       init: function(){
         var canvas = $('sealCanvas');
         if(FALLBACK){ FB.sealInit(this); return; }
@@ -3044,20 +3055,37 @@
         })();
       },
       bindPress: function(){
-        var core = $('pressCore'), arc = $('pressArc'), self = this;
-        var CIRC = 345.6, raf = null, t0 = 0;
-        function setP(p){ arc.style.strokeDashoffset = String(CIRC * (1 - p)); }
-        function step(){
-          var p = clamp((performance.now() - t0) / 800, 0, 1);
-          setP(p);
-          if(p >= 1){ finish(); return; }
-          raf = requestAnimationFrame(step);
+        var core = $('pressCore'), arc = $('pressArc'), wrap = $('pressWrap'), self = this;
+        var CIRC = 345.6, HOLD = 1000; /* a full 1-second hold, as in the video */
+        var p = 0, raf = null, mode = 'idle', t0 = 0, regFrom = 0, regT0 = 0;
+        function setP(v){ p = v; arc.style.strokeDashoffset = String(CIRC * (1 - v)); }
+        function stopRaf(){ if(raf) cancelAnimationFrame(raf); raf = null; }
+        function pressStep(){
+          var v = clamp((performance.now() - t0) / HOLD, 0, 1);
+          setP(v);
+          if(v >= 1){ finish(); return; }
+          raf = requestAnimationFrame(pressStep);
+        }
+        function regressStep(){
+          /* let go too early: the thin ring unwinds back to empty — no stamp */
+          var k = clamp((performance.now() - regT0) / 300, 0, 1);
+          setP(regFrom * (1 - k));
+          if(k >= 1){ mode = 'idle'; raf = null; return; }
+          raf = requestAnimationFrame(regressStep);
+        }
+        function release(){
+          if(mode !== 'pressing' || self.sealed) return;
+          stopRaf();
+          wrap.classList.remove('pressing');
+          mode = 'regress'; regFrom = p; regT0 = performance.now();
+          raf = requestAnimationFrame(regressStep);
         }
         function finish(){
-          cancel();
+          stopRaf();
+          mode = 'done';
           self.sealed = true;
-          core.classList.remove('pressing');
-          $('pressWrap').style.display = 'none';
+          wrap.classList.remove('pressing');
+          wrap.style.display = 'none';
           $('sealHint').textContent = t('sealDone');
           if(FALLBACK){
             FB.sealStamp();
@@ -3066,7 +3094,8 @@
             setTimeout(function(){ showView('send'); }, 950);
             return;
           }
-          /* stamp the 3D seal onto the envelope */
+          /* the wax exists only from this moment: it drops onto the flap
+             tip — irregular rim, glossy surface, snowflake crest — and sets */
           var seal = self.env.seal;
           seal.visible = true;
           seal.position.z = 0.85; seal.scale.set(1.25, 1.25, 1.25);
@@ -3080,32 +3109,73 @@
           toast(t('sealedToast'));
           setTimeout(function(){ showView('send'); }, 950);
         }
-        function cancel(){
-          if(raf) cancelAnimationFrame(raf); raf = null;
-          core.classList.remove('pressing');
-          setP(0);
-        }
+        this._pressReset = function(){
+          stopRaf(); mode = 'idle'; setP(0);
+          wrap.classList.remove('pressing');
+        };
         core.addEventListener('pointerdown', function(e){
-          if(self.sealed) return;
+          if(self.sealed || mode === 'done') return;
           e.preventDefault();
-          core.classList.add('pressing');
-          t0 = performance.now();
-          raf = requestAnimationFrame(step);
+          try{ core.setPointerCapture(e.pointerId); }catch(err){}
+          stopRaf();
+          mode = 'pressing';
+          wrap.classList.add('pressing');
+          t0 = performance.now() - p * HOLD; /* resume from wherever the ring currently stands */
+          raf = requestAnimationFrame(pressStep);
         });
-        core.addEventListener('pointerup', function(){ if(!self.sealed) cancel(); });
-        core.addEventListener('pointerleave', function(){ if(!self.sealed) cancel(); });
-        core.addEventListener('pointercancel', function(){ if(!self.sealed) cancel(); });
+        core.addEventListener('pointerup', release);
+        core.addEventListener('pointercancel', release);
+        core.addEventListener('pointerleave', release);
+      },
+      /* ---------- 装封 insert animation (3D): the envelope stands open,
+         flap flipped right up with its red-dot lining showing; the card
+         slides down into it and sinks out of sight; the flap folds shut;
+         only then does the faint seal circle appear on the flap tip ---------- */
+      playInsert: function(){
+        var self = this;
+        if(this.insertTl){ this.insertTl.kill(); this.insertTl = null; }
+        if(this.book){ this.env.group.remove(this.book.group); this.book = null; }
+        var bk = buildBook(snapshotData(), {});
+        this.book = bk;
+        bk.group.scale.setScalar(0.62);
+        bk.group.position.set(0, 1.55, -0.02);
+        bk.group.visible = true;
+        this.env.group.add(bk.group);
+        var flap = this.env.flaps.top;
+        /* positive X rotation folds the flap up and BACK over the top edge,
+           so it stands behind the mouth — the card stays visible against
+           the red-dot lining while it slides in (negative rotation would
+           swing the flap toward the viewer and hide the card behind it) */
+        flap.rotation.x = 2.95;
+        $('pressWrap').style.display = 'none';
+        $('sealHint').textContent = t('sealInserting');
+        function ready(){
+          if(view !== 'seal') return;
+          bk.group.visible = false;
+          $('pressWrap').style.display = '';
+          $('sealHint').textContent = t('sealHint');
+        }
+        if(!GSAP_OK || reducedMotion){
+          bk.group.position.y = -0.32; flap.rotation.x = 0;
+          ready();
+          return;
+        }
+        this.insertTl = gsap.timeline();
+        this.insertTl
+          .to(bk.group.position, { y: -0.32, duration: 1.05, ease: 'power2.inOut' }, 0.15)
+          .to(flap.rotation, { x: 0, duration: 0.6, ease: 'power2.inOut' }, 1.3)
+          .call(ready, null, 2.05);
       },
       start: function(){
         if(!this.started) this.init();
-        if(this.sealed){ /* allow re-sealing a new card */
-          this.sealed = false;
-          if(this.env) this.env.seal.visible = false;
-          if(FALLBACK){ var fs = $('sealStage').querySelector('.fb-env .env-seal'); if(fs) fs.remove(); }
-          $('pressWrap').style.display = '';
-          $('pressArc').style.strokeDashoffset = '345.6';
-          $('sealHint').textContent = t('sealHint');
-        }
+        /* every entry replays the making flow from the top: insert, then stamp */
+        this.sealed = false;
+        if(this._pressReset) this._pressReset();
+        $('pressWrap').style.display = 'none';
+        if(FALLBACK){ FB.sealEnter(this); return; }
+        if(this.env) this.env.seal.visible = false;
+        $('sealHint').textContent = t('sealInserting');
+        this.playInsert();
       }
     };
 
@@ -3257,6 +3327,11 @@
         this.env.group.position.y = -0.35;
         this.env.group.scale.setScalar(1.1);
         this.holder.add(this.env.group);
+        /* the wax sits ON the flap tip and rides with it: one tap flips the
+           whole flap up and the seal goes with it — it is never peeled off
+           on its own. (Flap-local spot equal to its old envelope position.) */
+        this.env.flaps.top.add(this.env.seal);
+        this.env.seal.position.set(0, -1.575, 0.065);
         this.book = buildBook(data, {});
         this.book.group.scale.setScalar(0.62);
         this.book.group.position.set(0, -0.5, -0.02);
@@ -3404,21 +3479,17 @@
         return;
       }
       var tl = gsap.timeline();
-      tl.to(env.seal.scale, { x: 1.3, y: 1.3, z: 1.3, duration: 0.3, ease: 'power2.out' })
-        .to(env.seal.position, { z: 1.1, y: 0.7, duration: 0.45, ease: 'power2.in' }, 0.1)
-        .to(env.seal.scale, { x: 0.01, y: 0.01, duration: 0.2 }, 0.4)
-        .set(env.seal, { visible: false })
-        /* four flaps open in sequence, lining side showing */
-        .to(env.flaps.top.rotation, { x: -2.6, duration: 0.7, ease: 'power2.inOut' }, 0.45)
-        .to(env.flaps.left.rotation, { y: 2.35, duration: 0.55, ease: 'power2.inOut' }, 0.95)
-        .to(env.flaps.right.rotation, { y: -2.35, duration: 0.55, ease: 'power2.inOut' }, 1.1)
-        .to(env.flaps.bottom.rotation, { x: 2.5, duration: 0.55, ease: 'power2.inOut' }, 1.25)
-        /* card slides up out of the envelope, envelope sinks away */
-        .to(book.group.position, { y: 1.15, duration: 0.9, ease: 'power2.inOut' }, 1.35)
-        .to(book.group.scale, { x: 0.8, y: 0.8, z: 0.8, duration: 0.9, ease: 'power2.inOut' }, 1.35)
-        .to(env.group.position, { y: -2.6, duration: 0.8, ease: 'power2.in' }, 1.95)
-        .to(book.group.position, { y: 0, z: 0.4, duration: 0.85, ease: 'power2.inOut' }, 2.05)
-        .to(book.group.scale, { x: 1, y: 1, z: 1, duration: 0.85, ease: 'power2.inOut' }, 2.05)
+      /* one tap on the wax: the top flap flips up ~175° on its top-edge
+         hinge, folding back over the top so the red-dot lining faces out,
+         the seal riding on the tip the whole way */
+      tl.to(env.flaps.top.rotation, { x: 3.02, duration: 0.8, ease: 'power2.inOut' }, 0)
+        /* then the card rises out of the open mouth, top edge first */
+        .to(book.group.position, { y: 1.25, duration: 0.95, ease: 'power2.inOut' }, 0.75)
+        .to(book.group.scale, { x: 0.82, y: 0.82, z: 0.82, duration: 0.95, ease: 'power2.inOut' }, 0.75)
+        /* the empty envelope sinks away below while the card settles centre */
+        .to(env.group.position, { y: -3.2, duration: 0.8, ease: 'power2.in' }, 1.6)
+        .to(book.group.position, { y: 0, z: 0.4, duration: 0.85, ease: 'power2.inOut' }, 1.7)
+        .to(book.group.scale, { x: 1, y: 1, z: 1, duration: 0.85, ease: 'power2.inOut' }, 1.7)
         .set(env.group, { visible: false })
         .call(function(){
           R.state = 'out';
@@ -3725,12 +3796,14 @@
         var card = document.createElement('div'); card.className = 'env-card';
         if(opts.cardSrc){ var im = document.createElement('img'); im.src = opts.cardSrc; im.alt = ''; card.appendChild(im); }
         var pocket = document.createElement('div'); pocket.className = 'env-pocket';
+        var sideL = document.createElement('div'); sideL.className = 'env-side';
+        var sideR = document.createElement('div'); sideR.className = 'env-side right';
         var flap = document.createElement('div'); flap.className = 'env-flap';
         var ff = document.createElement('div'); ff.className = 'flap-face flap-front';
         var fbk = document.createElement('div'); fbk.className = 'flap-face flap-back';
         fbk.style.backgroundImage = 'url(' + liningURL() + ')';
         flap.appendChild(ff); flap.appendChild(fbk);
-        env.appendChild(back); env.appendChild(lining); env.appendChild(card); env.appendChild(pocket); env.appendChild(flap);
+        env.appendChild(back); env.appendChild(lining); env.appendChild(card); env.appendChild(pocket); env.appendChild(sideL); env.appendChild(sideR); env.appendChild(flap);
         var seal = null;
         if(opts.seal){
           seal = document.createElement('button');
@@ -3738,9 +3811,12 @@
           seal.className = 'env-seal' + (opts.sealStatic ? ' static' : '');
           seal.setAttribute('aria-label', 'Wax seal');
           seal.innerHTML = FLAKE_SVG;
-          env.appendChild(seal);
+          /* the wax lives on the flap tip (flap-local 96% ≈ envelope 53%),
+             so when the flap flips open the seal flips away with it */
+          seal.style.top = '96%';
+          flap.appendChild(seal);
         }
-        return { el: env, seal: seal, card: card };
+        return { el: env, seal: seal, card: card, flap: flap };
       }
 
       /* ---------- home: DOM fan carousel ---------- */
@@ -4194,10 +4270,32 @@
       function sealInit(S){
         S.started = true;
         $('sealCanvas').style.display = 'none';
-        var root = document.createElement('div'); root.className = 'fb-root';
-        root.appendChild(makeEnvelope({}).el);
-        $('sealStage').appendChild(root);
         S.bindPress();
+      }
+      /* 装封 (fallback): a fresh envelope on every entry — flap flipped up
+         with its red-dot lining facing out, the card raised above the open
+         mouth; the card sinks in, the flap folds shut over it, and only
+         then does the faint seal circle fade in on the flap tip */
+      function sealEnter(S){
+        var stage = $('sealStage');
+        var old = stage.querySelector('.fb-root'); if(old) old.remove();
+        var root = document.createElement('div'); root.className = 'fb-root';
+        var env = makeEnvelope({ cardSrc: COVERS[state.cover].src });
+        env.el.classList.add('pre'); env.el.classList.add('open');
+        root.appendChild(env.el);
+        stage.appendChild(root);
+        $('pressWrap').style.display = 'none';
+        $('sealHint').textContent = t('sealInserting');
+        var dIn = reducedMotion ? 90 : 1080, dReady = reducedMotion ? 300 : 2050;
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          env.el.classList.remove('pre');
+          setTimeout(function(){ if(view === 'seal') env.el.classList.remove('open'); }, dIn);
+          setTimeout(function(){
+            if(view !== 'seal') return;
+            $('pressWrap').style.display = '';
+            $('sealHint').textContent = t('sealHint');
+          }, dReady);
+        }); });
       }
       function sealStamp(){
         var env = $('sealStage').querySelector('.fb-env');
@@ -4205,8 +4303,9 @@
         var old = env.querySelector('.env-seal'); if(old) old.remove();
         var s = document.createElement('div');
         s.className = 'env-seal static';
+        s.style.top = '96%';
         s.innerHTML = FLAKE_SVG;
-        env.appendChild(s);
+        env.querySelector('.env-flap').appendChild(s);
         if(s.animate) s.animate(
           [{ transform: 'scale(1.55)', opacity: 0.3 }, { transform: 'scale(1)', opacity: 1 }],
           { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
@@ -4294,8 +4393,11 @@
         $('recvHint').textContent = '';
         if(R.data.music) Music.start(R.data.music);
         var env = recvRefs.env;
+        /* one tap: flap flips up with the seal on its tip, lining out */
         env.el.classList.add('open');
-        setTimeout(function(){ env.el.classList.add('out'); }, 900);
+        /* then the card rises up out of the open envelope */
+        setTimeout(function(){ env.el.classList.add('out'); }, 950);
+        /* then the empty envelope sinks/fades away, card left centred */
         setTimeout(function(){
           env.el.classList.add('gone');
           recvRefs.book.root.style.display = '';
@@ -4303,8 +4405,8 @@
           $('recvTitle').textContent = R.data.to ? (lang === 'zh' ? '给 ' + R.data.to + ' 的卡片' : 'A card for ' + R.data.to) : t('recvForYou');
           $('recvHint').textContent = t('recvHintOut');
           $('recvHint').classList.add('pulse-hint');
-        }, 1800);
-        setTimeout(function(){ env.el.style.display = 'none'; }, 2600);
+        }, 2050);
+        setTimeout(function(){ env.el.style.display = 'none'; }, 2800);
       }
       function recvFlipOpen(){
         if(R.state !== 'out' || !recvRefs) return;
@@ -4353,7 +4455,7 @@
       return {
         homeInit: homeInit, editorInit: editorInit, editorRender: editorRender,
         editorPositionOverlay: editorPositionOverlay, editorShake: editorShake,
-        sealInit: sealInit, sealStamp: sealStamp, sendInit: sendInit,
+        sealInit: sealInit, sealEnter: sealEnter, sealStamp: sealStamp, sendInit: sendInit,
         recvInit: recvInit, recvBuild: recvBuild, recvOpen: recvOpen, recvFlipOpen: recvFlipOpen
       };
     })();
