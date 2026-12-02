@@ -313,8 +313,13 @@
       .fb-fan-card{ position:absolute; inset:0; border-radius:8px; box-shadow:0 18px 36px rgba(90,75,40,.20); will-change:transform; transform-style:preserve-3d; }
       /* one thick board: a solid paper edge plate behind the face gives the
          slab its single continuous thickness at fan angles — one edge, no
-         page lines, no gaps between sheets */
-      .fb-fan-card .fb-edge{ position:absolute; inset:0; border-radius:8px; background:linear-gradient(155deg,#F0E7D1,#E0D0AC); transform:translateZ(-7px); box-shadow:inset 0 0 0 1px rgba(150,120,60,.30); }
+         page lines, no gaps between sheets. The plate sits 12px behind the
+         face and peeks 3px past it on every side, so at fan angles the
+         visible edge strip reads a full 5–7px of board: a mid band a shade
+         deeper than the face, a darker outline along the outer rim, and a
+         darkest line along the bottom edge — one slab's cut edge, never
+         stacked page lines */
+      .fb-fan-card .fb-edge{ position:absolute; inset:-3px; border-radius:9px; background:linear-gradient(168deg,#EEE2C6 0%, #E4D3AA 56%, #D2BB84 82%, #B3985E 100%); transform:translateZ(-12px); box-shadow:inset 0 0 0 1.5px rgba(146,114,54,.40), inset 0 -4px 0 rgba(120,92,40,.42), inset 0 3px 0 rgba(255,250,232,.30); }
       .fb-fan-card .fb-fan-face{ position:absolute; inset:0; border-radius:8px; overflow:hidden; background:#F7F3EA; }
       .fb-fan-card img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
       .fb-fan-card .fb-gold{ object-fit:fill; will-change:transform; }
@@ -322,6 +327,17 @@
       .fb-sheen{ position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .35s ease;
         background:linear-gradient(105deg, transparent 30%, rgba(255,241,205,.85) 50%, transparent 70%);
         background-size:280% 100%; background-position:120% 0; mix-blend-mode:soft-light; }
+      /* fallback foil glow: a very slow, very faint diagonal light that
+         drifts across ONLY the gold shapes (the gold image itself is the
+         mask, set inline by goldSheenEl), so the stamping reads as metal
+         breathing under light while staying perfectly flush with the
+         paper — no raised layer, no floating sheet */
+      .fb-goldsheen{ position:absolute; inset:0; z-index:2; pointer-events:none; opacity:.5; mix-blend-mode:soft-light;
+        background:linear-gradient(115deg, transparent 36%, rgba(255,246,214,.95) 50%, transparent 64%);
+        background-size:280% 100%; background-position:135% 0; background-repeat:no-repeat;
+        -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-size:100% 100%; mask-size:100% 100%;
+        animation:fbGoldSweep 13s ease-in-out infinite; }
+      @keyframes fbGoldSweep{ 0%{ background-position:135% 0; } 42%{ background-position:-35% 0; } 100%{ background-position:-35% 0; } }
       .fb-cardback{ position:absolute; inset:0; z-index:0; border-radius:9px 3px 3px 9px; overflow:hidden;
         background:linear-gradient(160deg,#FBF6EA,#F1E7CF); border:1px solid rgba(201,168,106,.55);
         box-shadow:0 10px 26px rgba(90,75,40,.18), inset 0 0 22px rgba(169,133,63,.10);
@@ -364,7 +380,7 @@
       .fb-env.shake{ animation:fbShake .5s ease; }
       @keyframes fbShake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-7px);} 45%{ transform:translateX(6px);} 70%{ transform:translateX(-4px);} }
       .fb-confetti{ position:absolute; width:8px; height:12px; z-index:40; pointer-events:none; border-radius:1.5px; }
-      @media (prefers-reduced-motion: reduce){ .fb-face .fb-gold, .fb-fan-card .fb-gold{ animation:none; } .fb-leaf, .fb-book, .fb-env .env-flap{ transition-duration:.01s; } }
+      @media (prefers-reduced-motion: reduce){ .fb-face .fb-gold, .fb-fan-card .fb-gold{ animation:none; } .fb-goldsheen{ animation:none; } .fb-leaf, .fb-book, .fb-env .env-flap{ transition-duration:.01s; } }
     </style>
   </head>
   <body>
@@ -1754,14 +1770,45 @@
       x.textAlign = 'left';
     }
     function wrapText(x, text, maxW){
+      /* word-aware wrapping: a run of Latin letters/digits (with inner
+         apostrophes or hyphens) is ONE token and always moves to the next
+         line whole — a word is never split across lines ("from the
+         woods" can no longer break as "from t / he woods"). CJK
+         characters stay single tokens, so Chinese still wraps anywhere;
+         spaces are pure separators, dropped at line starts. A single
+         word wider than the column sits on its own line unsplit. */
       var lines = [], paras = String(text || '').split('\n');
       paras.forEach(function(p){
-        var cur = '';
-        for(var i = 0; i < p.length; i++){
+        var tokens = [], i = 0, spaceBefore = false;
+        while(i < p.length){
           var ch = p[i];
-          if(x.measureText(cur + ch).width > maxW && cur){ lines.push(cur); cur = ch; }
-          else cur += ch;
+          if(ch === ' ' || ch === '　'){ spaceBefore = tokens.length > 0; i++; continue; }
+          if(/[A-Za-z0-9]/.test(ch)){
+            var w = ch; i++;
+            while(i < p.length){
+              var c2 = p[i];
+              if(/[A-Za-z0-9]/.test(c2)){ w += c2; i++; }
+              else if((c2 === "'" || c2 === '’' || c2 === '-') && i + 1 < p.length && /[A-Za-z0-9]/.test(p[i + 1])){ w += c2; i++; }
+              else break;
+            }
+            tokens.push({ t: w, sp: spaceBefore });
+          } else if(tokens.length && !spaceBefore && ',.!?;:%…)]}。，、；：！？％）］｝」』·'.indexOf(ch) >= 0){
+            /* closing punctuation glues onto the token before it, so it
+               can never be stranded at the start of a line */
+            tokens[tokens.length - 1].t += ch;
+            i++;
+          } else {
+            tokens.push({ t: ch, sp: spaceBefore });
+            i++;
+          }
+          spaceBefore = false;
         }
+        var cur = '';
+        tokens.forEach(function(tok){
+          var add = (cur && tok.sp) ? ' ' + tok.t : tok.t;
+          if(cur && x.measureText(cur + add).width > maxW){ lines.push(cur); cur = tok.t; }
+          else cur += add;
+        });
         lines.push(cur);
       });
       return lines;
@@ -3474,11 +3521,27 @@
         var x = c.getContext('2d');
         x.drawImage(src, 0, 0);
         x.globalCompositeOperation = 'source-in';
-        var g = x.createLinearGradient(0, 0, src.width, src.height);
-        g.addColorStop(0, '#E3CB8A'); g.addColorStop(0.5, '#C9A86A'); g.addColorStop(1, '#A9853F');
+        /* a real foil ramp, not flat watercolour gold: bright gold at the
+           light side, a deep bronze band through the middle, and a softer
+           return — the fine light/dark banding is what makes the flat
+           stamping read as metal on paper */
+        var g = x.createLinearGradient(0, 0, src.width * 0.85, src.height);
+        g.addColorStop(0, '#F4E2A4'); g.addColorStop(0.30, '#DCBE74'); g.addColorStop(0.52, '#B98F45');
+        g.addColorStop(0.72, '#8F6A2B'); g.addColorStop(0.88, '#C7A356'); g.addColorStop(1, '#A9853F');
         x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
         goldCache[idx] = url(c);
         return goldCache[idx];
+      }
+      /* the slow sheen sweep element for one cover's gold: the gold image
+         masks a faint diagonal light band (see .fb-goldsheen), so the glow
+         travels across stars / frames / moon / lantern only and never
+         lifts off the paper surface */
+      function goldSheenEl(idx){
+        var d = document.createElement('div');
+        d.className = 'fb-goldsheen'; d.setAttribute('aria-hidden', 'true');
+        var u = 'url(' + goldURL(idx) + ')';
+        d.style.webkitMaskImage = u; d.style.maskImage = u;
+        return d;
       }
       var liningCache = null;
       function liningURL(){
@@ -3501,11 +3564,48 @@
          upper wall, lit lower rim) baked into the openings. The fallback
          never stacks offset images to fake the depth; each cover is this
          one image on one slab (see .fb-fan-card's solid edge plate). */
+      /* fallback-only cavity deepening, one notch past the shared composite:
+         on a still, straight-on screen the baked fringe alone read as flat
+         print, so the flat face gets (a) a whisper of overall press-down on
+         the cavity floor, (b) a wide, soft inner shadow around the upper
+         and left walls — blur ≈ 4–6% of the opening's width — over the
+         narrower deep fringe, and (c) a touch more light on the lower rim.
+         Fringe and floor only: the scene keeps its own colours and nothing
+         outside the openings changes. The 3D board keeps the shared
+         composite exactly as it was. */
+      function fbCrescent(x, polys, color, dx, dy, blur, alpha){
+        if(!polys.length) return;
+        var tc = document.createElement('canvas'); tc.width = TEX_W; tc.height = TEX_H;
+        var tx = tc.getContext('2d');
+        tx.fillStyle = color;
+        polys.forEach(function(p){ tracePoly(tx, p); tx.fill(); });
+        var fc = document.createElement('canvas'); fc.width = TEX_W; fc.height = TEX_H;
+        var fx = fc.getContext('2d');
+        try{ fx.filter = 'blur(' + blur + 'px)'; }catch(e){}
+        fx.drawImage(tc, 0, 0);
+        fx.globalCompositeOperation = 'destination-out';
+        try{ fx.filter = 'none'; }catch(e){}
+        fx.drawImage(tc, dx, dy);
+        x.save(); x.globalAlpha = alpha; x.drawImage(fc, 0, 0); x.restore();
+      }
+      function deepenCarved(x, holes){
+        x.save();
+        x.fillStyle = 'rgba(43,29,12,0.10)';
+        holes.fg.concat(holes.mid).forEach(function(p){ tracePoly(x, p); x.fill(); });
+        x.restore();
+        fbCrescent(x, holes.fg, '#33240f', 6, 11, 17, 0.30);
+        fbCrescent(x, holes.fg, '#33240f', 5, 9, 8, 0.30);
+        fbCrescent(x, holes.mid, '#33240f', 5, 9, 12, 0.20);
+        fbCrescent(x, holes.fg, '#FFF3D0', -4, -7, 6, 0.20);
+        fbCrescent(x, holes.mid, '#FFF3D0', -4, -7, 5, 0.12);
+      }
       var carvedCache = {};
       function carvedURL(idx, cb){
         if(carvedCache[idx]){ cb(carvedCache[idx]); return; }
         buildCoverLayerCanvases(idx, function(can){
-          var u = url(compositeCarvedCanvas(can));
+          var comp = compositeCarvedCanvas(can);
+          deepenCarved(comp.getContext('2d'), can.holes);
+          var u = url(comp);
           carvedCache[idx] = u; cb(u);
         });
       }
@@ -3522,7 +3622,7 @@
         var cover = document.createElement('img'); cover.className = 'fb-layer fb-cover'; cover.alt = ''; cover.src = COVERS[data.cover].src;
         var gold = document.createElement('img'); gold.className = 'fb-layer fb-gold'; gold.alt = ''; gold.src = goldURL(data.cover);
         var sheen = document.createElement('div'); sheen.className = 'fb-sheen';
-        front.appendChild(cover); front.appendChild(gold); front.appendChild(sheen);
+        front.appendChild(cover); front.appendChild(gold); front.appendChild(goldSheenEl(data.cover)); front.appendChild(sheen);
         /* swap the flat cover photo for the single carved-board face as
            soon as its canvas is ready — one image, no stacked sheets */
         carvedURL(data.cover, function(u){ cover.src = u; });
@@ -3662,7 +3762,7 @@
           var im = document.createElement('img'); im.src = c.src; im.alt = ''; im.draggable = false;
           var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = ''; gd.draggable = false;
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
-          face.appendChild(im); face.appendChild(gd); face.appendChild(sh);
+          face.appendChild(im); face.appendChild(gd); face.appendChild(goldSheenEl(i)); face.appendChild(sh);
           d.appendChild(edge); d.appendChild(face);
           carvedURL(i, function(u){ im.src = u; });
           wrap.appendChild(d);
