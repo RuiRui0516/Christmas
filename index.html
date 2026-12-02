@@ -1857,7 +1857,12 @@
       x.font = '62px "Great Vibes", cursive';
       var dear = (lang === 'zh' ? '亲爱的 ' : 'Dear ') + (data.to || (lang === 'zh' ? '朋友' : 'friend'));
       x.fillText(dear, 74, dearY, TEX_W - 148);
-      x.font = data.cover === 3 ? 'italic 600 49px "Playfair Display", "Noto Serif SC", serif' : '600 49px "Noto Serif SC", "Playfair Display", serif';
+      var bodyPx = 49;
+      function bodyFont(px){
+        return data.cover === 3 ? 'italic 600 ' + px + 'px "Playfair Display", "Noto Serif SC", serif'
+                                : '600 ' + px + 'px "Noto Serif SC", "Playfair Display", serif';
+      }
+      x.font = bodyFont(bodyPx);
       /* body copy at 49px on the 896px-tall page = 5.5% of the page height,
          weight 600 so the strokes stay solid when the page is scaled down
          to editor size (at 43px regular weight the thin serif strokes
@@ -1868,6 +1873,22 @@
          blessing and a default signature whenever data is missing */
       var msgText = (data.msg && String(data.msg).trim()) ? data.msg : MSGS[lang][0];
       var lines = wrapText(x, msgText, TEX_W - 150);
+      /* fit guard, in the one typesetter every surface shares: wrapText
+         already breaks only BETWEEN whole words (a Latin word is a single
+         indivisible token), and this loop keeps it that way under any font
+         metrics — if a wrapped line still measures wider than the column
+         (an over-long unbreakable word, or a substituted font with wider
+         glyphs than the one the page was tuned in), the body size steps
+         down 2px at a time and the text re-wraps until every line fits
+         the column. A word is never split at any size; the floor is 40px
+         so the body never shrinks into illegibility. Content that already
+         fits at 49px — all presets and the mint cover's letter — is
+         completely untouched by this loop. */
+      while(bodyPx > 40 && lines.some(function(ln){ return x.measureText(ln).width > TEX_W - 150; })){
+        bodyPx -= 2;
+        x.font = bodyFont(bodyPx);
+        lines = wrapText(x, msgText, TEX_W - 150);
+      }
       var ly = dearY + 98;
       /* long blessings get a slightly tighter leading so up to 8 lines still
          fit above the signature instead of being cut off mid-sentence */
