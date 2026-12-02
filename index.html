@@ -1514,7 +1514,13 @@
       x.strokeStyle = 'rgba(169,133,63,0.75)';
       x.lineWidth = 2.4; x.strokeRect(24, 24, TEX_W - 48, TEX_H - 48);
       x.lineWidth = 1; x.strokeRect(35, 35, TEX_W - 70, TEX_H - 70);
-      var ink = '#46351f';
+      /* ONE ink for all four text parts — greeting, body, Merry Christmas,
+         signature: deep brown #3A2614, never a washed-out grey or a pale
+         per-cover tint. This single drawTextPage feeds EVERY render path —
+         the 3D page texture (makePageTexture in buildBook) and the fallback
+         DOM page image (renderText in makeBook) — so home preview, editor
+         and receive all show this exact page. */
+      var ink = '#3A2614';
       function drawStickerImg(idx, sx, sy, size, alpha){
         var img = stickerImgs[idx];
         if(!img || !img.complete || !img.naturalWidth) return;
@@ -1534,21 +1540,23 @@
       x.font = '62px "Great Vibes", cursive';
       var dear = (lang === 'zh' ? '亲爱的 ' : 'Dear ') + (data.to || (lang === 'zh' ? '朋友' : 'friend'));
       x.fillText(dear, 74, dearY, TEX_W - 148);
-      x.font = data.cover === 3 ? 'italic 31px "Playfair Display", "Noto Serif SC", serif' : '33px "Noto Serif SC", "Playfair Display", serif';
-      /* body copy: larger, deep brown-grey ink so it reads at a glance at
-         normal size (it used to be small and washed-out on the page) */
-      x.fillStyle = '#43301B';
+      x.font = data.cover === 3 ? 'italic 40px "Playfair Display", "Noto Serif SC", serif' : '43px "Noto Serif SC", "Playfair Display", serif';
+      /* body copy at 43px on the 896px-tall page ≈ 4.8% of the page height
+         (it was 33px ≈ 3.7%, which rendered as ~11–12px of pale grey at
+         editor size) — same deep #3A2614 ink as every other text part,
+         with generous leading */
+      x.fillStyle = ink;
       /* the right page must never look unfinished: fall back to the default
          blessing and a default signature whenever data is missing */
       var msgText = (data.msg && String(data.msg).trim()) ? data.msg : MSGS[lang][0];
       var lines = wrapText(x, msgText, TEX_W - 150);
-      var ly = dearY + 88;
-      /* long blessings get a slightly tighter leading so up to 10 lines still
+      var ly = dearY + 98;
+      /* long blessings get a slightly tighter leading so up to 8 lines still
          fit above the signature instead of being cut off mid-sentence */
-      var lh = lines.length > 8 ? 48 : 52;
-      lines.slice(0, 10).forEach(function(ln){ x.fillText(ln, 76, ly); ly += lh; });
-      x.font = '46px "Great Vibes", cursive';
-      x.fillStyle = data.cover === 0 ? '#A01E22' : (data.cover === 1 ? '#5b84a8' : '#a9853f');
+      var lh = lines.length > 6 ? 58 : 64;
+      lines.slice(0, 8).forEach(function(ln){ x.fillText(ln, 76, ly); ly += lh; });
+      x.font = '50px "Great Vibes", cursive';
+      x.fillStyle = ink;
       x.fillText('Merry Christmas!', 76, ly + 22);
       if(data.cover === 3){
         star(x, 344, ly + 12, 10, '#C9A86A'); star(x, 372, ly + 12, 7, '#C9A86A');
@@ -1904,16 +1912,19 @@
       },
       layout: function(){
         var centre = this.rot / 0.545;
-        /* compact overlapping hand fan — same FAN table as the DOM fallback:
-           selected card centre-front and square-on; ±1 peeks from behind it at
-           56% of a card width, turned 22° at 0.86 scale; ±2 pulled IN to 100%,
-           36°, 0.78 so its centre (the cover subject) clears the ±1 card's
-           edge: every card keeps ≥55% of its projected width visible with its
-           subject recognisable, and the fan is re-centred exactly. */
+        /* flat, wide hand fan — same FAN table as the DOM fallback: selected
+           card centre-front and square-on at 0.98; ±1 offset 0.62 card widths,
+           turned a shallow 16° at 0.88 scale; ±2 offset 1.40, 24°, 0.82 with a
+           shallow depth step, so perspective foreshortening stays small.
+           Projected geometry (camera at 9.4): the ±2 card keeps ≈67% of the
+           centre card's width visible, and the moon cover's navy disc (which
+           spans local x −0.404…+0.411 of that cover) clears the ±1 card's
+           edge entirely — the ±2 offset is wider than a first guess because
+           at 1.18 the disc's inner edge still slid under the ±1 card. */
         var FAN = [
-          { dx: 0,    rot: 0,  s: 1.02, z: 0.30 },
-          { dx: 0.56, rot: 22, s: 0.86, z: -0.18 },
-          { dx: 1.00, rot: 36, s: 0.78, z: -0.66 }
+          { dx: 0,    rot: 0,  s: 0.98, z: 0.30 },
+          { dx: 0.62, rot: 16, s: 0.88, z: -0.10 },
+          { dx: 1.40, rot: 24, s: 0.82, z: -0.34 }
         ];
         function fanAt(ao){
           var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
@@ -3123,7 +3134,7 @@
           var r = bk.root.getBoundingClientRect();
           var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
           st.px = px; st.hover = true;
-          st.trx = -((py - 0.5) * 7); st.try_ = (px - 0.5) * 10;
+          st.trx = -((py - 0.5) * 12); st.try_ = (px - 0.5) * 24;
           st.tx = (px - 0.5) * 15; st.ty = (py - 0.5) * 11;
         });
         bk.root.addEventListener('pointerleave', function(){
@@ -3132,7 +3143,7 @@
         (function loop(){
           if(!bk.root.isConnected) return;
           requestAnimationFrame(loop);
-          st.rx += (st.trx - st.rx) * 0.10; st.ry += (st.try_ - st.ry) * 0.10;
+          st.rx += (st.trx - st.rx) * 0.16; st.ry += (st.try_ - st.ry) * 0.16;
           st.vx += ((st.tx - st.gx) * 0.055 - st.vx * 0.14);
           st.vy += ((st.ty - st.gy) * 0.055 - st.vy * 0.14);
           st.gx += st.vx; st.gy += st.vy;
@@ -3183,8 +3194,9 @@
         var stage = $('homeStage');
         var fan = document.createElement('div'); fan.className = 'fb-fan';
         var cards = [], inners = [], golds = [], sheens = [];
-        /* hover tilt state: targets are set by pointer position INSIDE a card;
-           the lerped values are applied to the inner card element only */
+        /* hover tilt state: targets are set geometrically at fan level by
+           cardAtPoint (full outer-frame rectangles); the lerped values are
+           applied to the inner card element only */
         var tiltHover = { i: -1, ry: 0, rx: 0 };
         var curTilt = [{ ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }];
         COVERS.forEach(function(c, i){
@@ -3195,19 +3207,33 @@
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
           d.appendChild(im); d.appendChild(gd); d.appendChild(sh);
           wrap.appendChild(d);
-          wrap.addEventListener('pointermove', function(e){
-            var r = wrap.getBoundingClientRect();
-            if(r.width < 1) return;
-            var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-            tiltHover.i = i;
-            tiltHover.ry = (px - 0.5) * 17;
-            tiltHover.rx = -((py - 0.5) * 12);
-          });
-          wrap.addEventListener('pointerleave', function(){ if(tiltHover.i === i) tiltHover.i = -1; });
+          /* no per-card pointer listeners: hover and click hit-testing is
+             done geometrically at fan level (see cardAtPoint) against each
+             card's full outer-frame rectangle — per-element listeners on the
+             overlapping wraps could be shadowed by a neighbouring card or an
+             inner layer, which is how the centre card's hover/click used to
+             go dead on parts of its face in real browsers */
           fan.appendChild(wrap); cards.push(wrap); inners.push(d); golds.push(gd); sheens.push(sh);
         });
         stage.appendChild(fan);
         homeRefs = { fan: fan, cards: cards, book: null };
+        /* geometric hit test shared by hover and click: the topmost card
+           (highest zIndex — the selected centre card first) whose FULL
+           outer-frame rectangle contains the point wins. Never a per-layer
+           pixel hit, so the centre card responds across its whole face —
+           tree, awning, anywhere inside its frame. */
+        function cardAtPoint(cx, cy){
+          var order = cards.map(function(w, i){ return i; });
+          order.sort(function(a, b){
+            return (parseInt(cards[b].style.zIndex || '0', 10) || 0) - (parseInt(cards[a].style.zIndex || '0', 10) || 0);
+          });
+          for(var k = 0; k < order.length; k++){
+            var r = cards[order[k]].getBoundingClientRect();
+            if(r.width > 1 && cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)
+              return { i: order[k], r: r };
+          }
+          return null;
+        }
         var rot = 0, dragging = false, lastX = 0, downX = 0, downT = 0, vel = 0;
         var hover = { card: -1, rx: 0, px: 0.5 };
         var gsp = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, card: -1 };
@@ -3215,15 +3241,21 @@
           var centre = rot / 0.545;
           var sel = clamp(Math.round(centre), 0, 3);
           var cardW = cards[0] ? cards[0].offsetWidth : 222;
-          /* compact overlapping hand fan — same FAN table as the 3D carousel:
-             selected card centre-front and square-on; ±1 peeks from behind it
-             at 56% of a card width, turned 22° at 0.86 scale; ±2 pulled IN to
-             100%, 36°, 0.78 so its centre (the cover subject) clears the ±1
-             card's edge and the whole moon disc stays recognisable. */
+          /* flat, wide hand fan — same FAN table as the 3D carousel: selected
+             card centre-front and square-on at 0.98; ±1 offset 0.62 card
+             widths, turned a shallow 16° at 0.88 scale; ±2 offset 1.40, 24°,
+             0.82, with shallow depth steps (−30/−64px against the fan's
+             1300px perspective) so foreshortening stays small. Projected
+             geometry, centre card = 0.98 wide: ±1 keeps ≈54% of the centre
+             width visible, ±2 keeps ≈69%, and the moon cover's navy disc
+             (local x −0.404…+0.411 of that cover, measured from the artwork)
+             clears the ±1 card's edge by ≈0.026 card widths with its right
+             edge inside its own card — at the old 1.00/36° step the disc's
+             inner edge slid under the ±1 card and only ~25–30% showed. */
           var FAN = [
-            { dx: 0,    rot: 0,  s: 1.02, z: 0 },
-            { dx: 0.56, rot: 22, s: 0.86, z: -42 },
-            { dx: 1.00, rot: 36, s: 0.78, z: -96 }
+            { dx: 0,    rot: 0,  s: 0.98, z: 0 },
+            { dx: 0.62, rot: 16, s: 0.88, z: -30 },
+            { dx: 1.40, rot: 24, s: 0.82, z: -64 }
           ];
           function fanAt(ao){
             var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
@@ -3261,12 +3293,16 @@
             d.style.opacity = String(i === sel ? 1 : 1 - Math.min(0.13, it.ao * 0.06));
             /* hover tilt on the INNER card only — a separate element/layer, so
                this per-frame fan layout can never overwrite it (and vice versa).
-               Moving the pointer across a card swings ry through ±8.5°, which
-               is plainly visible between the card's left and right ends. */
+               Full amplitude is ±14° of rotateY: dispatching a pointermove to
+               the centre card's left end vs its right end settles the inner
+               card's computed matrix ~27° apart, far beyond subtle. The lerp
+               is fast (0.34/frame) and the pointermove handler pre-blends
+               halfway, so the tilt is already most of the way there on the
+               first frame after the pointer moves. */
             var try_ = (tiltHover.i === i && !dragging) ? tiltHover.ry : 0;
             var trx = (tiltHover.i === i && !dragging) ? tiltHover.rx : 0;
-            curTilt[i].ry += (try_ - curTilt[i].ry) * 0.16;
-            curTilt[i].rx += (trx - curTilt[i].rx) * 0.16;
+            curTilt[i].ry += (try_ - curTilt[i].ry) * 0.34;
+            curTilt[i].rx += (trx - curTilt[i].rx) * 0.34;
             inners[i].style.transform = 'rotateY(' + curTilt[i].ry.toFixed(2) + 'deg) rotateX(' + curTilt[i].rx.toFixed(2) + 'deg)';
           });
           if(minX < maxX){
@@ -3296,6 +3332,21 @@
             sh.style.opacity = i === ci ? '0.9' : '0';
             if(i === ci) sh.style.backgroundPosition = ((px * 160) - 30).toFixed(1) + '% 0';
           });
+          /* hover tilt, hit-tested geometrically against the cards' full
+             outer-frame rectangles (centre card first): ±14° rotateY,
+             ±9° rotateX across the hovered card */
+          if(!dragging){
+            var hit = cardAtPoint(e.clientX, e.clientY);
+            if(hit){
+              var hpx = (e.clientX - hit.r.left) / Math.max(1, hit.r.width);
+              var hpy = (e.clientY - hit.r.top) / Math.max(1, hit.r.height);
+              tiltHover.i = hit.i;
+              tiltHover.ry = (hpx - 0.5) * 28;
+              tiltHover.rx = -((hpy - 0.5) * 18);
+              curTilt[hit.i].ry += (tiltHover.ry - curTilt[hit.i].ry) * 0.5;
+              curTilt[hit.i].rx += (tiltHover.rx - curTilt[hit.i].rx) * 0.5;
+            } else tiltHover.i = -1;
+          }
         });
         fan.addEventListener('pointerleave', function(){
           hover.card = -1; gsp.tx = 0; gsp.ty = 0; tiltHover.i = -1;
@@ -3321,13 +3372,16 @@
           H.targetRot = centre * 0.545;
           H.sel = centre; state.cover = centre; syncHomeSel();
           if(moved < 6 && performance.now() - downT < 350){
-            /* pointer capture retargets e.target to the fan — hit-test by point instead */
-            var hitEl = document.elementFromPoint(e.clientX, e.clientY);
-            var cardEl = (hitEl && hitEl.closest) ? hitEl.closest('.fb-fan-wrap') : null;
-            var idx = cardEl ? cards.indexOf(cardEl) : -1;
+            /* same geometric hit test as hover: the centre card's full
+               outer-frame rectangle is its click area (pointer capture
+               retargets e.target to the fan, and per-layer hits had a blind
+               spot — taps on the tree did nothing while taps on the awning
+               opened the card) */
+            var hit = cardAtPoint(e.clientX, e.clientY);
+            var idx = hit ? hit.i : -1;
             if(idx >= 0 && idx !== centre){ H.targetRot = idx * 0.545; H.sel = idx; state.cover = idx; syncHomeSel(); }
             else if(idx === centre){
-              var cr = cardEl.getBoundingClientRect();
+              var cr = hit.r;
               var onMoon = state.cover === 2 && (e.clientY - cr.top) / cr.height < 0.34;
               if(onMoon){
                 H.moonClicks++;
@@ -3400,12 +3454,15 @@
           if(bk.suppressClick) return;
           if(edMode === 'cover'){ E.flipAnim = true; setEdMode('inside'); }
         });
-        /* drag the closed card right around (past 130°) to its paper back —
-           SYMMETRIC both ways: one clamp, ±175°, pointer capture on the face
-           so the drag cannot be lost mid-way, and while dragging the hover
-           tilt loop is held off and the tilt element's CSS transition is
-           disabled, so nothing else rewrites or lags the rotation (that
-           fight is what used to stall one direction around 90°);
+        /* drag the closed card right around to its paper back — SYMMETRIC
+           both ways: one clamp, ±175°, pointer capture on the face so the
+           drag cannot be lost mid-way, and while dragging the hover tilt
+           loop is held off and the tilt element's CSS transition is
+           disabled, so nothing else rewrites or lags the rotation.
+           Sensitivity is 0.85°/px: a single ~600px sweep saturates the
+           ±175° clamp in either direction (and ~180px already passes
+           150°), so one drag lands flat on the paper back — no more
+           accumulating several short drags that stalled around 90–110°;
            release flings with inertia, then springs smoothly back */
         (function(){
           var drag = null;
@@ -3422,9 +3479,9 @@
             if(Math.abs(dx) > 6) drag.moved = true;
             if(!drag.moved) return;
             var now = performance.now(), dt = Math.max(1, now - drag.lt);
-            drag.vel = (e.clientX - drag.lx) / dt * 0.55;
+            drag.vel = (e.clientX - drag.lx) / dt * 0.85;
             drag.lx = e.clientX; drag.lt = now;
-            bk.setDragRot(clamp(drag.rot + dx * 0.55, -175, 175));
+            bk.setDragRot(clamp(drag.rot + dx * 0.85, -175, 175));
           });
           window.addEventListener('pointerup', function(){
             if(!drag) return;
