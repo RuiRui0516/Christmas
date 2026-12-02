@@ -285,18 +285,17 @@
       .fb-gutter{ position:absolute; top:0; bottom:0; left:0; width:36%; transform:translateX(-50%); z-index:4; pointer-events:none; opacity:0; transition:opacity .55s ease .3s;
         background:linear-gradient(90deg, rgba(96,74,38,0) 0%, rgba(96,74,38,.05) 30%, rgba(96,74,38,.17) 46%, rgba(70,52,24,.24) 50%, rgba(96,74,38,.17) 54%, rgba(255,252,240,.12) 63%, rgba(96,74,38,0) 100%); }
       .fb-book.open .fb-gutter{ opacity:1; }
-      .fb-fan-card .fb-mid{ filter:drop-shadow(0 3px 4px rgba(74,55,22,.35)); }
-      .fb-fan-card .fb-fg{ filter:drop-shadow(0 4px 5px rgba(74,55,22,.40)); }
+      /* fallback covers are ONE thick board each: the cavity depth lives
+         inside the single carved face image (baked inner-wall shading),
+         never in stacked sheets with drop-shadows between them */
       .fb-pageR img, .fb-face img{ width:100%; height:100%; display:block; object-fit:cover; }
       .fb-leaf{ position:absolute; inset:0; transform-origin:left center; transform-style:preserve-3d; transition:transform 1.05s cubic-bezier(.55,.02,.3,1); z-index:3; }
       .fb-book.open .fb-leaf{ transform:rotateY(-168deg); }
       .fb-leaf.dragging{ transition:none; }
       .fb-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; border-radius:9px 3px 3px 9px; background:#F7F3EA; box-shadow:0 10px 26px rgba(90,75,40,.18); }
       .fb-face.back{ transform:rotateY(180deg); border-radius:3px 9px 9px 3px; box-shadow:-6px 10px 26px rgba(90,75,40,.20); }
-      .fb-face .fb-layer{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; will-change:transform; }
-      .fb-face .fb-mid{ filter:drop-shadow(0 4px 5px rgba(74,55,22,.38)); }
-      .fb-face .fb-fg{ filter:drop-shadow(0 5px 6px rgba(74,55,22,.42)); }
-      .fb-face .fb-gold{ object-fit:fill; will-change:transform; }
+      .fb-face .fb-layer{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+      .fb-face .fb-gold{ object-fit:fill; }
       @keyframes fbShimmer{ from{ transform:translate(-3px,-2px) scale(1.015); } to{ transform:translate(3px,2px) scale(1.03); } }
       .fb-tilt{ transition:transform .45s ease; transform-style:preserve-3d; }
       /* editor card gestures: the browser must never take a horizontal drag
@@ -311,7 +310,12 @@
       /* outer wrap carries the fan positioning transform; the inner card carries
          ONLY the hover tilt, so the two transforms can never overwrite each other */
       .fb-fan-wrap{ position:absolute; left:50%; top:50%; width:min(222px,36vw); aspect-ratio:5/7; margin-left:calc(min(222px,36vw) / -2); margin-top:calc(min(222px,36vw) * -0.7); will-change:transform; perspective:820px; }
-      .fb-fan-card{ position:absolute; inset:0; border-radius:8px; overflow:hidden; background:#F7F3EA; box-shadow:0 18px 36px rgba(90,75,40,.20); will-change:transform; }
+      .fb-fan-card{ position:absolute; inset:0; border-radius:8px; box-shadow:0 18px 36px rgba(90,75,40,.20); will-change:transform; transform-style:preserve-3d; }
+      /* one thick board: a solid paper edge plate behind the face gives the
+         slab its single continuous thickness at fan angles — one edge, no
+         page lines, no gaps between sheets */
+      .fb-fan-card .fb-edge{ position:absolute; inset:0; border-radius:8px; background:linear-gradient(155deg,#F0E7D1,#E0D0AC); transform:translateZ(-7px); box-shadow:inset 0 0 0 1px rgba(150,120,60,.30); }
+      .fb-fan-card .fb-fan-face{ position:absolute; inset:0; border-radius:8px; overflow:hidden; background:#F7F3EA; }
       .fb-fan-card img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
       .fb-fan-card .fb-gold{ object-fit:fill; will-change:transform; }
       /* gold sheen sweep + paper back (fallback) */
@@ -392,7 +396,7 @@
     <!-- ======================= HOME / FAN CAROUSEL ======================= -->
     <main class="wrap" id="homeView">
       <div class="orn" aria-hidden="true"><span>✦</span></div>
-      <h1 data-i18n="homeTitle">一层层叠起来的纸雕圣诞卡</h1>
+      <h1 data-i18n="homeTitle">一整张厚纸雕刻的圣诞卡</h1>
       <p class="sub" data-i18n="homeSub">四张淡彩水彩封面，点中间的卡就能翻开预览内页。</p>
       <div class="gl-stage" id="homeStage">
         <canvas class="gl" id="homeCanvas" height="432"></canvas>
@@ -673,7 +677,7 @@
     var I18N = {
       zh: {
         brand:'圣诞贺卡',
-        homeTitle:'一层层叠起来的纸雕圣诞卡', homeSub:'四张淡彩水彩封面，点中间的卡就能翻开预览内页。',
+        homeTitle:'一整张厚纸雕刻的圣诞卡', homeSub:'四张淡彩水彩封面，点中间的卡就能翻开预览内页。',
         homeHint:'横向拖动旋转轮播 · 点中间的卡翻开预览内页 · 点下方缩略图换封面', makeBtn:'制作贺卡', homeFlip:'翻开看看内页', homeFlipBack:'合上贺卡',
         makeTitle:'制作一张圣诞贺卡', viewCard:'贺卡', viewCover:'封面', nextBtn:'下一步 · 封蜡',
         toolCover:'封面', toolPaper:'纸张', toolStickers:'贴纸', toolText:'文字', toolMusic:'音乐',
@@ -718,7 +722,7 @@
       },
       en: {
         brand:'Christmas Card',
-        homeTitle:'Layered Paper-Cut Christmas Cards', homeSub:'Four pale watercolor covers — tap the centre card to peek inside.',
+        homeTitle:'Christmas Cards Carved from One Thick Sheet', homeSub:'Four pale watercolor covers — tap the centre card to peek inside.',
         homeHint:'Drag to spin the carousel · tap the centre card to preview inside · tap a thumbnail to switch covers', makeBtn:'Make This Card', homeFlip:'Flip Open to Preview', homeFlipBack:'Close the Card',
         makeTitle:'Make a Christmas Card', viewCard:'Card', viewCover:'Cover', nextBtn:'Next · Wax Seal',
         toolCover:'Cover', toolPaper:'Paper', toolStickers:'Stickers', toolText:'Words', toolMusic:'Music',
@@ -1053,18 +1057,19 @@
       return new THREE.MeshStandardMaterial({ color: 0xC9A86A, metalness: 1.0, roughness: 0.34, envMapIntensity: envInt || 1.15 });
     }
 
-    /* ---------- cover layer cutting: TRUE die-cut holes, traced from the
-       reference video's covers. In the video each cover is real layered
-       paper-cut: the top sheet has a window physically cut out of it (red:
-       the shop-window rectangle; blue: the wreath's inner circle; cream:
-       the navy disc; mint: the arch), a middle sheet carries the frame /
-       mullions with its own smaller cuts, and the scene sits recessed on
-       the bottom sheet, with a fine gold foil sheet floating on top.
-       Hole definitions live in source-image fractions (u across, v down)
-       so they track drawCoverBase's contain-fit exactly, and each one
-       becomes a polygon in texture pixels — a single source of truth for
-       the canvas alpha cuts, the baked hole shadows, and the extruded
-       3D geometry with real hole walls. ---------- */
+    /* ---------- cover carving: TRUE die-cut holes, traced from the
+       reference video's covers. Each cover is ONE thick board with the
+       scene carved into it: the window opening is cut through the board's
+       face (red: the shop-window rectangle; blue: the wreath's inner
+       circle; cream: the navy disc; mint: the arch), one relief level
+       sits midway down the cavity carrying the frame / mullions with its
+       own smaller cuts, and the scene rests on the cavity floor. The gold
+       is foil stamped flush onto the face — nothing floats, nothing
+       stacks. Hole definitions live in source-image fractions (u across,
+       v down) so they track drawCoverBase's contain-fit exactly, and each
+       one becomes a polygon in texture pixels — a single source of truth
+       for the canvas alpha cuts, the baked cavity shading, and the
+       extruded 3D board with real cavity walls. ---------- */
     var coverImgCache = {};
     function loadCoverImage(idx, cb){
       if(coverImgCache[idx]){ cb(coverImgCache[idx]); return; }
@@ -1272,6 +1277,50 @@
         cb({ bg: bg, mid: mid, fg: fg, holes: holes });
       });
     }
+    /* directional shading inside a carved cavity, for the contexts where
+       the cover must live on ONE surface (the folding sheet's outer skin,
+       the no-WebGL fallback): the wall the light comes over throws a soft
+       dark crescent just inside the opening's upper-left rim, and the
+       opposite lower-right rim catches a warm lit edge — the same light
+       direction the 3D board's real cavity walls shade with. Fringe only:
+       the scene at the cavity floor keeps its own colours. */
+    function paintCavityShade(x, polys, strong){
+      if(!polys.length) return;
+      function crescent(color, dx, dy, blur, alpha){
+        var tc = document.createElement('canvas'); tc.width = TEX_W; tc.height = TEX_H;
+        var tx = tc.getContext('2d');
+        tx.fillStyle = color;
+        polys.forEach(function(p){ tracePoly(tx, p); tx.fill(); });
+        var fc = document.createElement('canvas'); fc.width = TEX_W; fc.height = TEX_H;
+        var fx = fc.getContext('2d');
+        try{ fx.filter = 'blur(' + blur + 'px)'; }catch(e){}
+        fx.globalAlpha = 1;
+        fx.drawImage(tc, 0, 0);
+        fx.globalCompositeOperation = 'destination-out';
+        try{ fx.filter = 'none'; }catch(e){}
+        fx.drawImage(tc, dx, dy);
+        x.save(); x.globalAlpha = alpha; x.drawImage(fc, 0, 0); x.restore();
+      }
+      /* shadowed wall: blurred opening minus the opening shifted toward
+         the light's fall (down-right) leaves the upper-left inner fringe */
+      crescent('#33240f', 5, 9, 7, strong ? 0.55 : 0.36);
+      /* lit rim: the mirror fringe along the lower-right inner edge */
+      crescent('#FFF3D0', -4, -7, 5, strong ? 0.34 : 0.22);
+    }
+    /* the three die-cut sheets flattened into ONE carved-board face:
+       scene at the cavity floor, the relief sheet one level up, the
+       board's own face on top, cavity shading baked into the openings.
+       Used wherever the cover is a single surface rather than geometry. */
+    function compositeCarvedCanvas(can){
+      var c = document.createElement('canvas'); c.width = TEX_W; c.height = TEX_H;
+      var x = c.getContext('2d');
+      x.drawImage(can.bg, 0, 0);
+      x.drawImage(can.mid, 0, 0);
+      x.drawImage(can.fg, 0, 0);
+      paintCavityShade(x, can.holes.fg, true);
+      paintCavityShade(x, can.holes.mid, false);
+      return c;
+    }
     /* ---------- cut-out gold foil ornament layer (drawn, never baked into the art) ---------- */
     function star(x, cx, cy, r, color){
       x.beginPath();
@@ -1343,7 +1392,11 @@
       return c;
     }
 
-    /* gold foil layer: separate floating metal sheet with spring-lag sway + idle tremble */
+    /* gold foil STAMPING: a whisper-thin foil skin pressed flush onto the
+       board's face — it is part of the paper, not a sheet hovering over it.
+       Only the FRONT face is foil; sides and back are plain cream paper
+       stock — bare metal faces render near-black from behind and must
+       never show */
     function makeGoldLayer(idx, w, h, z){
       var tex = new THREE.CanvasTexture(buildGoldCanvas(idx));
       tex.anisotropy = 4;
@@ -1351,28 +1404,28 @@
       mat.map = tex; mat.transparent = true; mat.alphaTest = 0.04; mat.side = THREE.DoubleSide;
       mat.roughness = 0.3;
       var pivot = new THREE.Group(); pivot.position.z = z;
-      /* only the FRONT face is foil; sides and back are plain cream paper stock —
-         bare metal faces render near-black from behind and must never show */
       var paperSide = new THREE.MeshStandardMaterial({ color: 0xF7F3EA, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
-      var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.008), [
+      var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.003), [
         paperSide, paperSide, paperSide, paperSide, mat, paperSide
       ]);
       pivot.add(mesh);
       pivot.userData.sway = { ry: 0, vy: 0, rx: 0, vx: 0, phase: Math.random() * 6.28 };
+      pivot.userData.goldMat = mat;
       return pivot;
     }
+    /* the foil never leaves the paper — no sway, no hover gap, no drift.
+       What stays alive is the light on it: the metal's env reflection
+       breathes very slightly, and the glint still travels across the
+       stamp as the card turns or the pointer light moves. */
     function tickGoldSway(pivot, cardVelY, cardVelX, time){
-      var s = pivot.userData.sway;
-      /* spring toward a lagged target driven by the card's angular velocity */
-      var tRy = clamp(-cardVelY * 0.55, -0.5, 0.5);
-      var tRx = clamp(cardVelX * 0.4, -0.35, 0.35);
-      s.vy += ((tRy - s.ry) * 20 - s.vy * 6.5) * 0.016;
-      s.vx += ((tRx - s.rx) * 20 - s.vx * 6.5) * 0.016;
-      s.ry += s.vy * 0.016; s.rx += s.vx * 0.016;
-      var tremble = reducedMotion ? 0 : Math.sin(time * 6.2 + s.phase) * 0.003 + Math.sin(time * 13.1 + s.phase * 2) * 0.0015;
-      pivot.rotation.y = s.ry + tremble;
-      pivot.rotation.x = s.rx + tremble * 0.7;
-      pivot.position.z = pivot.userData.baseZ + Math.sin(time * 1.7 + s.phase) * 0.006;
+      if(!pivot) return;
+      pivot.rotation.set(0, 0, 0);
+      if(pivot.userData.baseZ != null) pivot.position.z = pivot.userData.baseZ;
+      var m = pivot.userData.goldMat;
+      if(m){
+        var ph = pivot.userData.sway ? pivot.userData.sway.phase : 0;
+        m.envMapIntensity = reducedMotion ? 1.25 : 1.25 + Math.sin(time * 1.6 + ph) * 0.16;
+      }
     }
 
     /* paper back for the closed card: cream stock, fine gold frame, one small gold emblem */
@@ -1411,7 +1464,7 @@
        actual paper edges and the sheet below shows through with true
        parallax at any angle. Cap UVs come from ExtrudeGeometry in shape
        units, so the texture is scaled back onto the page. */
-    function cutLayerMesh(cv, polys, depth, z){
+    function cutLayerMesh(cv, polys, depth, z, wallMat){
       var shape = new THREE.Shape();
       shape.moveTo(-CARD_W / 2, -CARD_H / 2); shape.lineTo(CARD_W / 2, -CARD_H / 2);
       shape.lineTo(CARD_W / 2, CARD_H / 2); shape.lineTo(-CARD_W / 2, CARD_H / 2);
@@ -1429,15 +1482,24 @@
       tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.repeat.set(1 / CARD_W, 1 / CARD_H); tex.offset.set(0.5, 0.5);
       var cap = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0.32 });
-      var wall = new THREE.MeshStandardMaterial({ color: 0xe7dcc2, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 });
+      var wall = wallMat || new THREE.MeshStandardMaterial({ color: 0xe7dcc2, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 });
       var geo = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 6 });
       var mesh = new THREE.Mesh(geo, [cap, wall]);
       mesh.position.z = z;
       return mesh;
     }
 
-    /* layered paper-cut card (closed): body + bottom scene sheet + two
-       die-cut sheets at real Z depths + floating gold foil */
+    /* closed cover card: ONE thick board with the scene CARVED into it.
+       The front board is a single extrusion of the cover outline with the
+       window holes cut clean through it, seated flush on the card body —
+       its outer wall is the board's one continuous thick edge and its hole
+       walls are the cavity walls, all the same piece of paper stock, so
+       from any side or oblique angle the cover reads as one slab with a
+       recess, never a stack of thin sheets with air between them. Inside
+       the cavity there are exactly two levels, both below the face: the
+       scene floor at the bottom of the carve, and ONE shallow relief
+       sheet midway (its solid parts run on under the board, hidden).
+       The gold is foil stamped flush onto the face. */
     function buildLayeredCard(idx, paperKind, opts){
       opts = opts || {};
       var group = new THREE.Group();
@@ -1451,20 +1513,27 @@
       group.add(body);
       var result = { group: group, gold: null, layers: [], ready: false };
       buildCoverLayerCanvases(idx, function(can){
+        var FRONT = 0.132; /* the board's face plane — the same plane the old
+                              top sheet's face sat on, so fan layout is untouched */
+        /* cavity floor: the full scene at the bottom of the carve */
         var edgeMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: 0.95 });
         var bgTex = new THREE.CanvasTexture(can.bg); bgTex.anisotropy = 4; bgTex.encoding = THREE.sRGBEncoding;
         var bgFront = new THREE.MeshStandardMaterial({ map: bgTex, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
-        var bgMesh = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.016),
+        var floor = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.006),
           [edgeMat, edgeMat, edgeMat, edgeMat, bgFront, edgeMat]);
-        bgMesh.position.z = 0.012;
-        group.add(bgMesh); result.layers.push(bgMesh);
-        /* the two die-cut sheets: real holes, real paper walls, real gaps */
-        var mid = cutLayerMesh(can.mid, can.holes.mid, 0.02, 0.052);
+        floor.position.z = 0.045;
+        group.add(floor); result.layers.push(floor);
+        /* one shallow relief level inside the cavity, midway down */
+        var mid = cutLayerMesh(can.mid, can.holes.mid, 0.018, 0.066);
         group.add(mid); result.layers.push(mid);
-        var fg = cutLayerMesh(can.fg, can.holes.fg, 0.02, 0.112);
-        group.add(fg); result.layers.push(fg);
-        var gold = makeGoldLayer(idx, CARD_W, CARD_H, 0.198);
-        gold.userData.baseZ = 0.198;
+        /* THE board: one thick slab from the body's face (z 0) to the front
+           plane, window holes through it — the same paper stock as the
+           body's edge, so the silhouette is a single unbroken thickness */
+        var board = cutLayerMesh(can.fg, can.holes.fg, FRONT, 0, paperMaterial(paperKind));
+        group.add(board); result.layers.push(board);
+        /* foil stamping, flush on the face */
+        var gold = makeGoldLayer(idx, CARD_W, CARD_H, FRONT + 0.0016);
+        gold.userData.baseZ = FRONT + 0.0016;
         group.add(gold); result.gold = gold;
         result.ready = true;
         if(opts.onReady) opts.onReady(result);
@@ -1963,7 +2032,7 @@
       }
       addMesh('outerR', outerMat); addMesh('innerR', innerMat); addMesh('wallsR', edgeMat);
       addMesh('outerL', outerMat, pivot); addMesh('innerL', innerMat, pivot); addMesh('wallsL', edgeMat, pivot);
-      var midMesh = null, fgMesh = null, gold = null;
+      var gold = null;
       var book = { group: group, pivot: pivot, leafParts: [], gold: null, textTex: innerTex, illusTex: innerTex,
         angle: 0, setAngle: null, redrawText: null, redrawIllus: null };
       book.redrawText = function(d2){
@@ -1984,30 +2053,23 @@
         swap('outerL', sheetSurfaceGeo(samples, -CARD_W, 0, half, true, SHIFT));
         swap('innerL', sheetSurfaceGeo(samples, -CARD_W, 0, -half, true, SHIFT));
         swap('wallsL', sheetWallsGeo(samples, -CARD_W, 0, -1, SHIFT));
-        if(midMesh){ var g1 = midMesh.geometry; midMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.041, false, SHIFT); g1.dispose(); }
-        if(fgMesh){ var g2 = fgMesh.geometry; fgMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.085, false, SHIFT); g2.dispose(); }
-        if(gold && gold.userData.bendMesh){ var g3 = gold.userData.bendMesh.geometry; gold.userData.bendMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.135, false, SHIFT); g3.dispose(); }
+        if(gold && gold.userData.bendMesh){ var g3 = gold.userData.bendMesh.geometry; gold.userData.bendMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.0028, false, SHIFT); g3.dispose(); }
       }
       book.setAngle = function(deg, curl){ book.angle = deg; layout(deg, curl); };
       buildCoverLayerCanvases(data.cover, function(can){
-        /* the cover stack's bottom scene sheet IS the sheet's own outside
-           skin — paint it into the atlas now the artwork is ready */
-        outerCv.getContext('2d').drawImage(can.bg, 0, 0);
+        /* the cover is carved into the sheet's own outside skin: the three
+           die-cut sheets flattened into one face with the cavity's inner
+           shading baked in — no separate sheets float over the leaf, so
+           the folded sheet stays one sheet at every angle and mid-bend */
+        outerCv.getContext('2d').drawImage(compositeCarvedCanvas(can), 0, 0);
         outerTex.needsUpdate = true;
-        function layerMesh(cv){
-          var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
-          var mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.9, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide });
-          var m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-          pivot.add(m); return m;
-        }
-        midMesh = layerMesh(can.mid);
-        fgMesh = layerMesh(can.fg);
-        /* floating gold foil sheet on its spring, following the same fold */
+        /* gold foil stamped flush on the cover, following the same fold */
         gold = new THREE.Group();
         gold.userData.sway = { ry: 0, vy: 0, rx: 0, vx: 0, phase: Math.random() * 6.28 };
         gold.userData.baseZ = 0;
         var gtex = new THREE.CanvasTexture(buildGoldCanvas(data.cover)); gtex.anisotropy = 4;
         var gmat = goldMaterial(1.25); gmat.map = gtex; gmat.transparent = true; gmat.alphaTest = 0.04; gmat.side = THREE.FrontSide; gmat.roughness = 0.3;
+        gold.userData.goldMat = gmat;
         var gmesh = new THREE.Mesh(new THREE.BufferGeometry(), gmat);
         gold.add(gmesh); gold.userData.bendMesh = gmesh;
         pivot.add(gold);
@@ -3432,16 +3494,19 @@
         '<svg viewBox="0 0 64 64" fill="none" stroke="#C9A86A" stroke-width="2.6" aria-hidden="true"><rect x="20" y="16" width="24" height="34" rx="3"/><path d="M32 6v10M32 50v8M25 58h14"/><path d="M32 26l1.8 3.9 4.2.5-3.1 2.9.8 4.2L32 35.4l-3.7 2.1.8-4.2-3.1-2.9 4.2-.5z" fill="#C9A86A" stroke="none"/></svg>'
       ];
 
-      /* the same die-cut layer canvases the 3D path builds (bottom scene
-         sheet / cut middle sheet / cut top sheet), as data URLs — the
-         fallback shows the same real holes, with drop-shadows standing in
-         for the hole depth, never a single flat printed picture */
-      var layerCache = {};
-      function layerURLs(idx, cb){
-        if(layerCache[idx]){ cb(layerCache[idx]); return; }
+      /* ONE carved-board face per cover, as a data URL: the same die-cut
+         sheets the 3D path builds, flattened into a single thick-board
+         face — scene at the cavity floor, one relief level above it, the
+         board's face on top, and the cavity's inner-wall shading (dark
+         upper wall, lit lower rim) baked into the openings. The fallback
+         never stacks offset images to fake the depth; each cover is this
+         one image on one slab (see .fb-fan-card's solid edge plate). */
+      var carvedCache = {};
+      function carvedURL(idx, cb){
+        if(carvedCache[idx]){ cb(carvedCache[idx]); return; }
         buildCoverLayerCanvases(idx, function(can){
-          var u = { bg: url(can.bg), mid: url(can.mid), fg: url(can.fg) };
-          layerCache[idx] = u; cb(u);
+          var u = url(compositeCarvedCanvas(can));
+          carvedCache[idx] = u; cb(u);
         });
       }
       function makeBook(data){
@@ -3454,15 +3519,13 @@
         pageR.appendChild(textImg);
         var leaf = document.createElement('div'); leaf.className = 'fb-leaf';
         var front = document.createElement('div'); front.className = 'fb-face front';
-        var base = document.createElement('img'); base.className = 'fb-layer'; base.alt = ''; base.src = COVERS[data.cover].src;
-        var mid = document.createElement('img'); mid.className = 'fb-layer fb-mid'; mid.alt = ''; mid.src = COVERS[data.cover].src;
-        var fg = document.createElement('img'); fg.className = 'fb-layer fb-fg'; fg.alt = ''; fg.src = COVERS[data.cover].src;
+        var cover = document.createElement('img'); cover.className = 'fb-layer fb-cover'; cover.alt = ''; cover.src = COVERS[data.cover].src;
         var gold = document.createElement('img'); gold.className = 'fb-layer fb-gold'; gold.alt = ''; gold.src = goldURL(data.cover);
         var sheen = document.createElement('div'); sheen.className = 'fb-sheen';
-        front.appendChild(base); front.appendChild(mid); front.appendChild(fg); front.appendChild(gold); front.appendChild(sheen);
-        /* swap the flat cover photo for the true die-cut layer stack as
-           soon as the layer canvases are ready */
-        layerURLs(data.cover, function(u){ base.src = u.bg; mid.src = u.mid; fg.src = u.fg; });
+        front.appendChild(cover); front.appendChild(gold); front.appendChild(sheen);
+        /* swap the flat cover photo for the single carved-board face as
+           soon as its canvas is ready — one image, no stacked sheets */
+        carvedURL(data.cover, function(u){ cover.src = u; });
         var back = document.createElement('div'); back.className = 'fb-face back';
         var illusImg = document.createElement('img'); illusImg.alt = ''; illusImg.src = renderIllus(data, 0, 0);
         back.appendChild(illusImg);
@@ -3477,7 +3540,7 @@
         cardback.innerHTML = '<div class="fb-back-emblem">' + BACK_EMBLEMS[data.cover] + '</div><div class="fb-back-cap">MERRY CHRISTMAS</div>';
         tilt.appendChild(cardback); tilt.appendChild(book); root.appendChild(tilt);
         var api = { root: root, tilt: tilt, book: book, leaf: leaf, front: front, back: back, pageR: pageR,
-          textImg: textImg, illusImg: illusImg, mid: mid, fg: fg, gold: gold, base: base, sheen: sheen, cardback: cardback,
+          textImg: textImg, illusImg: illusImg, gold: gold, cover: cover, sheen: sheen, cardback: cardback,
           openedAt: 0, fitScale: 1, dragRot: 0, holdTilt: false, suppressClick: false, _rx: 0, _ry: 0,
           composeTilt: function(rx, ry){
             this._rx = rx || 0; this._ry = ry || 0;
@@ -3508,33 +3571,24 @@
         return api;
       }
       function attachTilt(bk){
-        /* smooth hover: whole card tilts, layers parallax by depth, a gold sheen
-           sweeps the foil, and the cut-out gold sheet floats on its own spring */
-        var st = { rx: 0, ry: 0, trx: 0, try_: 0, gx: 0, gy: 0, vx: 0, vy: 0, tx: 0, ty: 0, px: 0.5, hover: false };
+        /* smooth hover: the whole card tilts as ONE slab — the carved face
+           and its flush foil move with it, nothing inside the card shifts
+           against anything else — and a gold sheen sweeps the stamping */
+        var st = { rx: 0, ry: 0, trx: 0, try_: 0, px: 0.5, hover: false };
         bk.root.addEventListener('pointermove', function(e){
           var r = bk.root.getBoundingClientRect();
           var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
           st.px = px; st.hover = true;
           st.trx = -((py - 0.5) * 12); st.try_ = (px - 0.5) * 28; /* ±14° */
-          st.tx = (px - 0.5) * 15; st.ty = (py - 0.5) * 11;
         });
         bk.root.addEventListener('pointerleave', function(){
-          st.hover = false; st.trx = 0; st.try_ = 0; st.tx = 0; st.ty = 0;
+          st.hover = false; st.trx = 0; st.try_ = 0;
         });
         (function loop(){
           if(!bk.root.isConnected) return;
           requestAnimationFrame(loop);
           st.rx += (st.trx - st.rx) * 0.16; st.ry += (st.try_ - st.ry) * 0.16;
-          st.vx += ((st.tx - st.gx) * 0.055 - st.vx * 0.14);
-          st.vy += ((st.ty - st.gy) * 0.055 - st.vy * 0.14);
-          st.gx += st.vx; st.gy += st.vy;
-          var now = performance.now() / 1000;
-          var trem = reducedMotion ? 0 : Math.sin(now * 6.3) * 0.5 + Math.sin(now * 11.7) * 0.25;
           if(!bk.holdTilt) bk.composeTilt(st.rx.toFixed(2), st.ry.toFixed(2));
-          if(bk.base) bk.base.style.transform = 'translate(' + (-st.ry * 0.35).toFixed(1) + 'px,' + (st.rx * 0.35).toFixed(1) + 'px)';
-          bk.mid.style.transform = 'translate(' + (-st.ry * 0.8).toFixed(1) + 'px,' + (st.rx * 0.8).toFixed(1) + 'px)';
-          if(bk.fg) bk.fg.style.transform = 'translate(' + (-st.ry * 1.15).toFixed(1) + 'px,' + (st.rx * 1.15).toFixed(1) + 'px)';
-          bk.gold.style.transform = 'translate(' + (st.gx + trem * 0.4).toFixed(1) + 'px,' + (st.gy + trem * 0.3).toFixed(1) + 'px) rotate(' + (st.gx * 0.22).toFixed(2) + 'deg)';
           if(bk.sheen){
             bk.sheen.style.opacity = st.hover ? '0.9' : '0';
             bk.sheen.style.backgroundPosition = ((st.px * 160) - 30).toFixed(1) + '% 0';
@@ -3601,15 +3655,16 @@
         COVERS.forEach(function(c, i){
           var wrap = document.createElement('div'); wrap.className = 'fb-fan-wrap';
           var d = document.createElement('div'); d.className = 'fb-fan-card';
+          /* ONE thick board: a solid paper edge plate behind a single face
+             carrying the carved cover — no stacked sheets anywhere */
+          var edge = document.createElement('div'); edge.className = 'fb-edge';
+          var face = document.createElement('div'); face.className = 'fb-fan-face';
           var im = document.createElement('img'); im.src = c.src; im.alt = ''; im.draggable = false;
-          var md = document.createElement('img'); md.className = 'fb-mid'; md.src = c.src; md.alt = ''; md.draggable = false;
-          var fg2 = document.createElement('img'); fg2.className = 'fb-fg'; fg2.src = c.src; fg2.alt = ''; fg2.draggable = false;
           var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = ''; gd.draggable = false;
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
-          d.appendChild(im); d.appendChild(md); d.appendChild(fg2); d.appendChild(gd); d.appendChild(sh);
-          /* the fan shows the same die-cut stack as everywhere else:
-             scene sheet, cut middle sheet, cut top sheet, gold foil */
-          layerURLs(i, function(u){ im.src = u.bg; md.src = u.mid; fg2.src = u.fg; });
+          face.appendChild(im); face.appendChild(gd); face.appendChild(sh);
+          d.appendChild(edge); d.appendChild(face);
+          carvedURL(i, function(u){ im.src = u; });
           wrap.appendChild(d);
           /* no per-card pointer listeners: hover and click hit-testing is
              done geometrically at fan level (see cardAtPoint) against each
@@ -3712,19 +3767,8 @@
           if(minX < maxX){
             fan.style.transform = 'translateX(' + (-(minX + maxX) / 2).toFixed(1) + 'px)';
           }
-          /* the centre card's gold sheet floats on a spring behind the pointer */
-          var ci = clamp(Math.round(centre), 0, 3);
-          if(gsp.card !== ci){ gsp.card = ci; gsp.x = 0; gsp.y = 0; gsp.vx = 0; gsp.vy = 0; }
-          gsp.vx += ((gsp.tx - gsp.x) * 0.055 - gsp.vx * 0.14);
-          gsp.vy += ((gsp.ty - gsp.y) * 0.055 - gsp.vy * 0.14);
-          gsp.x += gsp.vx; gsp.y += gsp.vy;
-          var now = performance.now() / 1000;
-          var trem = reducedMotion ? 0 : Math.sin(now * 6.3 + ci) * 0.5 + Math.sin(now * 11.7 + ci) * 0.25;
-          golds.forEach(function(gd, i){
-            gd.style.transform = i === ci
-              ? 'translate(' + (gsp.x + trem * 0.4).toFixed(1) + 'px,' + (gsp.y + trem * 0.3).toFixed(1) + 'px) rotate(' + (gsp.x * 0.22).toFixed(2) + 'deg)'
-              : '';
-          });
+          /* the gold is stamped flush on each board's face — it never
+             shifts against the paper; only the whole slab tilts */
         }
         /* hover tilt / gold-spring / sheen input is deliberately NOT bound
            to this fan element any more: it arrives through the delegated
