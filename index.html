@@ -277,7 +277,8 @@
       .fb-book{ --pw:min(258px,72vw); position:relative; width:var(--pw); height:calc(var(--pw)*1.4); transition:transform 1s cubic-bezier(.55,.02,.3,1); transform-style:preserve-3d; }
       @media (min-width:760px){ .fb-book{ --pw:272px; } }
       .fb-book.open{ transform:translateX(50%); }
-      .fb-pageR{ position:absolute; inset:0; border-radius:3px 9px 9px 3px; overflow:hidden; background:#FBF6EA; box-shadow:6px 10px 26px rgba(90,75,40,.20), inset 3px 0 6px rgba(120,95,50,.12); }
+      .fb-pageR{ position:absolute; inset:0; border-radius:3px 9px 9px 3px; overflow:hidden; background:#FBF6EA; box-shadow:6px 10px 26px rgba(90,75,40,.20), inset 3px 0 6px rgba(120,95,50,.12); backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+      .fb-book{ background:#F7F3EA; }
       .fb-pageR img, .fb-face img{ width:100%; height:100%; display:block; object-fit:cover; }
       .fb-leaf{ position:absolute; inset:0; transform-origin:left center; transform-style:preserve-3d; transition:transform 1.05s cubic-bezier(.55,.02,.3,1); z-index:3; }
       .fb-book.open .fb-leaf{ transform:rotateY(-168deg); }
@@ -290,9 +291,12 @@
       @keyframes fbShimmer{ from{ transform:translate(-3px,-2px) scale(1.015); } to{ transform:translate(3px,2px) scale(1.03); } }
       .fb-tilt{ transition:transform .45s ease; transform-style:preserve-3d; }
       /* fallback fan carousel (home) */
-      .fb-fan{ position:relative; width:100%; height:398px; perspective:1300px; touch-action:pan-y; }
+      .fb-fan{ position:relative; width:100%; height:398px; perspective:1300px; touch-action:pan-y; overflow:visible; }
       @media (max-width:640px){ .fb-fan{ height:356px; } }
-      .fb-fan-card{ position:absolute; left:50%; top:50%; width:min(222px,36vw); aspect-ratio:5/7; margin-left:calc(min(222px,36vw) / -2); margin-top:calc(min(222px,36vw) * -0.7); border-radius:8px; overflow:hidden; background:#F7F3EA; box-shadow:0 18px 36px rgba(90,75,40,.20); will-change:transform; }
+      /* outer wrap carries the fan positioning transform; the inner card carries
+         ONLY the hover tilt, so the two transforms can never overwrite each other */
+      .fb-fan-wrap{ position:absolute; left:50%; top:50%; width:min(222px,36vw); aspect-ratio:5/7; margin-left:calc(min(222px,36vw) / -2); margin-top:calc(min(222px,36vw) * -0.7); will-change:transform; perspective:820px; }
+      .fb-fan-card{ position:absolute; inset:0; border-radius:8px; overflow:hidden; background:#F7F3EA; box-shadow:0 18px 36px rgba(90,75,40,.20); will-change:transform; }
       .fb-fan-card img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
       .fb-fan-card .fb-gold{ object-fit:fill; will-change:transform; }
       /* gold sheen sweep + paper back (fallback) */
@@ -1176,8 +1180,11 @@
       mat.map = tex; mat.transparent = true; mat.alphaTest = 0.04; mat.side = THREE.DoubleSide;
       mat.roughness = 0.3;
       var pivot = new THREE.Group(); pivot.position.z = z;
+      /* only the FRONT face is foil; sides and back are plain cream paper stock —
+         bare metal faces render near-black from behind and must never show */
+      var paperSide = new THREE.MeshStandardMaterial({ color: 0xF7F3EA, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
       var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.008), [
-        goldMaterial(1.0), goldMaterial(1.0), goldMaterial(1.0), goldMaterial(1.0), mat, goldMaterial(0.8)
+        paperSide, paperSide, paperSide, paperSide, mat, paperSide
       ]);
       pivot.add(mesh);
       pivot.userData.sway = { ry: 0, vy: 0, rx: 0, vx: 0, phase: Math.random() * 6.28 };
@@ -1527,13 +1534,19 @@
       x.font = '62px "Great Vibes", cursive';
       var dear = (lang === 'zh' ? '亲爱的 ' : 'Dear ') + (data.to || (lang === 'zh' ? '朋友' : 'friend'));
       x.fillText(dear, 74, dearY, TEX_W - 148);
-      x.font = data.cover === 3 ? 'italic 28px "Playfair Display", "Noto Serif SC", serif' : '29px "Noto Serif SC", "Playfair Display", serif';
+      x.font = data.cover === 3 ? 'italic 31px "Playfair Display", "Noto Serif SC", serif' : '33px "Noto Serif SC", "Playfair Display", serif';
+      /* body copy: larger, deep brown-grey ink so it reads at a glance at
+         normal size (it used to be small and washed-out on the page) */
+      x.fillStyle = '#43301B';
       /* the right page must never look unfinished: fall back to the default
          blessing and a default signature whenever data is missing */
       var msgText = (data.msg && String(data.msg).trim()) ? data.msg : MSGS[lang][0];
       var lines = wrapText(x, msgText, TEX_W - 150);
-      var ly = dearY + 84;
-      lines.slice(0, 10).forEach(function(ln){ x.fillText(ln, 76, ly); ly += 46; });
+      var ly = dearY + 88;
+      /* long blessings get a slightly tighter leading so up to 10 lines still
+         fit above the signature instead of being cut off mid-sentence */
+      var lh = lines.length > 8 ? 48 : 52;
+      lines.slice(0, 10).forEach(function(ln){ x.fillText(ln, 76, ly); ly += lh; });
       x.font = '46px "Great Vibes", cursive';
       x.fillStyle = data.cover === 0 ? '#A01E22' : (data.cover === 1 ? '#5b84a8' : '#a9853f');
       x.fillText('Merry Christmas!', 76, ly + 22);
@@ -1603,8 +1616,13 @@
       /* right (text) page — fixed base with thickness */
       var textTex = makePageTexture(function(c){ drawTextPage(c, data); });
       var textMat = paperMaterial(paperKind); textMat.map = textTex; textMat.color = new THREE.Color(0xffffff);
+      /* the base's back face is the card's paper back: cream stock with the
+         fine gold frame + emblem, never a bare (black-rendering) material */
+      var baseBackTex = new THREE.CanvasTexture(makeBackCanvas(data.cover));
+      baseBackTex.anisotropy = 4; baseBackTex.encoding = THREE.sRGBEncoding;
+      var baseBackMat = new THREE.MeshStandardMaterial({ map: baseBackTex, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
       var base = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.05),
-        [paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), textMat, paperMaterial(paperKind)]);
+        [paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), textMat, baseBackMat]);
       base.position.z = 0;
       group.add(base);
       /* left illustration texture (back of the leaf) */
@@ -1634,7 +1652,7 @@
         /* gold must bend with the leaf: swap its rigid box for a bendable plane, keep the pivot for sway */
         var gtex = gold.children[0].material[4].map;
         gold.remove(gold.children[0]);
-        var gmat = goldMaterial(1.25); gmat.map = gtex; gmat.transparent = true; gmat.alphaTest = 0.04; gmat.side = THREE.DoubleSide; gmat.roughness = 0.3;
+        var gmat = goldMaterial(1.25); gmat.map = gtex; gmat.transparent = true; gmat.alphaTest = 0.04; gmat.side = THREE.FrontSide; gmat.roughness = 0.3;
         var gmesh = bendablePlane(gmat, 0.21);
         gold.add(gmesh); gold.position.z = 0;
         gold.userData.baseZ = 0;
@@ -1849,7 +1867,7 @@
     /* ============================================================ HOME — 3D fan carousel */
     var Home = {
       started: false, renderer: null, scene: null, camera: null, light: null,
-      carousel: null, cards: [], sel: 0, rot: 0, targetRot: 0, dragging: false, lastX: 0, vel: 0, downX: 0, downT: 0, moonClicks: 0,
+      carousel: null, cards: [], sel: 0, rot: 0, targetRot: 0, dragging: false, lastX: 0, vel: 0, downX: 0, downY: 0, downT: 0, moonClicks: 0,
       orbit: null, preview: false, bookHolder: null, book: null,
       init: function(){
         var canvas = $('homeCanvas');
@@ -1888,13 +1906,14 @@
         var centre = this.rot / 0.545;
         /* compact overlapping hand fan — same FAN table as the DOM fallback:
            selected card centre-front and square-on; ±1 peeks from behind it at
-           64% of a card width, turned 28° at 0.86 scale; ±2 at 110%, 48°, 0.74.
-           Every cover keeps ≥60% of its projected width visible and the whole
-           fan is re-centred exactly, so nothing is pushed off the stage. */
+           56% of a card width, turned 22° at 0.86 scale; ±2 pulled IN to 100%,
+           36°, 0.78 so its centre (the cover subject) clears the ±1 card's
+           edge: every card keeps ≥55% of its projected width visible with its
+           subject recognisable, and the fan is re-centred exactly. */
         var FAN = [
-          { dx: 0,    rot: 0,  s: 1.05, z: 0.30 },
-          { dx: 0.64, rot: 28, s: 0.86, z: -0.18 },
-          { dx: 1.10, rot: 48, s: 0.74, z: -0.66 }
+          { dx: 0,    rot: 0,  s: 1.02, z: 0.30 },
+          { dx: 0.56, rot: 22, s: 0.86, z: -0.18 },
+          { dx: 1.00, rot: 36, s: 0.78, z: -0.66 }
         ];
         function fanAt(ao){
           var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
@@ -1927,7 +1946,7 @@
       bindPointer: function(canvas){
         var self = this;
         canvas.addEventListener('pointerdown', function(e){
-          self.downX = e.clientX; self.downT = performance.now();
+          self.downX = e.clientX; self.downY = e.clientY; self.downT = performance.now();
           if(self.preview){ self.orbit.down(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }
           self.dragging = true; self.lastX = e.clientX; self.vel = 0;
           canvas.setPointerCapture(e.pointerId);
@@ -1943,7 +1962,12 @@
           self.vel = -dx * 0.0042;
         });
         function up(e){
-          if(self.preview){ self.orbit.up(); return; }
+          if(self.preview){
+            self.orbit.up();
+            /* a plain tap anywhere on the open spread closes it back to the cover */
+            if(Math.hypot(e.clientX - self.downX, e.clientY - self.downY) < 7 && performance.now() - self.downT < 400) self.exitPreview();
+            return;
+          }
           if(!self.dragging) return;
           self.dragging = false;
           var moved = Math.abs(e.clientX - self.downX);
@@ -3158,14 +3182,29 @@
         $('homeCanvas').style.display = 'none';
         var stage = $('homeStage');
         var fan = document.createElement('div'); fan.className = 'fb-fan';
-        var cards = [], golds = [], sheens = [];
+        var cards = [], inners = [], golds = [], sheens = [];
+        /* hover tilt state: targets are set by pointer position INSIDE a card;
+           the lerped values are applied to the inner card element only */
+        var tiltHover = { i: -1, ry: 0, rx: 0 };
+        var curTilt = [{ ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }];
         COVERS.forEach(function(c, i){
+          var wrap = document.createElement('div'); wrap.className = 'fb-fan-wrap';
           var d = document.createElement('div'); d.className = 'fb-fan-card';
           var im = document.createElement('img'); im.src = c.src; im.alt = '';
           var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = '';
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
           d.appendChild(im); d.appendChild(gd); d.appendChild(sh);
-          fan.appendChild(d); cards.push(d); golds.push(gd); sheens.push(sh);
+          wrap.appendChild(d);
+          wrap.addEventListener('pointermove', function(e){
+            var r = wrap.getBoundingClientRect();
+            if(r.width < 1) return;
+            var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+            tiltHover.i = i;
+            tiltHover.ry = (px - 0.5) * 17;
+            tiltHover.rx = -((py - 0.5) * 12);
+          });
+          wrap.addEventListener('pointerleave', function(){ if(tiltHover.i === i) tiltHover.i = -1; });
+          fan.appendChild(wrap); cards.push(wrap); inners.push(d); golds.push(gd); sheens.push(sh);
         });
         stage.appendChild(fan);
         homeRefs = { fan: fan, cards: cards, book: null };
@@ -3178,33 +3217,57 @@
           var cardW = cards[0] ? cards[0].offsetWidth : 222;
           /* compact overlapping hand fan — same FAN table as the 3D carousel:
              selected card centre-front and square-on; ±1 peeks from behind it
-             at 64% of a card width, turned 28° at 0.86 scale; ±2 at 110%, 48°,
-             0.74. Every cover keeps ≥60% of its projected width visible, and
-             the fan is re-centred exactly so no card slides off the stage. */
+             at 56% of a card width, turned 22° at 0.86 scale; ±2 pulled IN to
+             100%, 36°, 0.78 so its centre (the cover subject) clears the ±1
+             card's edge and the whole moon disc stays recognisable. */
           var FAN = [
-            { dx: 0,    rot: 0,  s: 1.05, z: 0 },
-            { dx: 0.64, rot: 28, s: 0.86, z: -42 },
-            { dx: 1.10, rot: 48, s: 0.74, z: -96 }
+            { dx: 0,    rot: 0,  s: 1.02, z: 0 },
+            { dx: 0.56, rot: 22, s: 0.86, z: -42 },
+            { dx: 1.00, rot: 36, s: 0.78, z: -96 }
           ];
           function fanAt(ao){
             var a = clamp(ao, 0, 2), i0 = Math.min(Math.floor(a), 1), f = a - i0;
             var A = FAN[i0], B = FAN[i0 + 1];
             return { dx: lerp(A.dx, B.dx, f), rot: lerp(A.rot, B.rot, f), s: lerp(A.s, B.s, f), z: lerp(A.z, B.z, f) };
           }
-          var minX = 1e9, maxX = -1e9;
-          cards.forEach(function(d, i){
+          /* pass 1: fan extents in card-width units → a fit factor that keeps
+             the ENTIRE fan inside the stage at every viewport (the stage clips
+             with overflow:hidden, so an over-wide fan loses its outer cards) */
+          var items = cards.map(function(d, i){
             var off = i - centre;
             off = off - 4 * Math.floor((off + 2) / 4); /* wrap into [-2, 2) */
             var ao = Math.abs(off), sgn = off < 0 ? -1 : (off > 0 ? 1 : 0);
-            var p = fanAt(ao);
-            var x = sgn * p.dx * cardW;
-            var half = cardW * p.s * 0.5 * Math.cos(p.rot * Math.PI / 180);
+            return { ao: ao, sgn: sgn, p: fanAt(ao), xu: sgn * fanAt(ao).dx };
+          });
+          var minU = 1e9, maxU = -1e9;
+          items.forEach(function(it){
+            var halfU = it.p.s * 0.5 * Math.cos(it.p.rot * Math.PI / 180);
+            if(it.xu - halfU < minU) minU = it.xu - halfU;
+            if(it.xu + halfU > maxU) maxU = it.xu + halfU;
+          });
+          var fanW = fan.clientWidth || 600;
+          var fit = clamp((fanW - 8) / Math.max(1, (maxU - minU) * cardW), 0.4, 1);
+          var minX = 1e9, maxX = -1e9;
+          cards.forEach(function(d, i){
+            var it = items[i], p = it.p;
+            var sc = p.s * fit;
+            var x = it.xu * cardW * fit;
+            var half = cardW * sc * 0.5 * Math.cos(p.rot * Math.PI / 180);
             if(x - half < minX) minX = x - half;
             if(x + half > maxX) maxX = x + half;
-            var tiltX = (hover.card === i && !dragging) ? ' rotateX(' + hover.rx.toFixed(1) + 'deg)' : '';
-            d.style.transform = 'translateX(' + x.toFixed(1) + 'px) translateZ(' + p.z.toFixed(1) + 'px) rotateY(' + (-sgn * p.rot).toFixed(1) + 'deg) scale(' + p.s.toFixed(3) + ')' + tiltX;
-            d.style.zIndex = String(i === sel ? 26 : 22 - Math.round(ao * 3));
-            d.style.opacity = String(i === sel ? 1 : 1 - Math.min(0.13, ao * 0.06));
+            /* positioning transform on the OUTER wrap only */
+            d.style.transform = 'translateX(' + x.toFixed(1) + 'px) translateZ(' + p.z.toFixed(1) + 'px) rotateY(' + (-it.sgn * p.rot).toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
+            d.style.zIndex = String(i === sel ? 26 : 22 - Math.round(it.ao * 3));
+            d.style.opacity = String(i === sel ? 1 : 1 - Math.min(0.13, it.ao * 0.06));
+            /* hover tilt on the INNER card only — a separate element/layer, so
+               this per-frame fan layout can never overwrite it (and vice versa).
+               Moving the pointer across a card swings ry through ±8.5°, which
+               is plainly visible between the card's left and right ends. */
+            var try_ = (tiltHover.i === i && !dragging) ? tiltHover.ry : 0;
+            var trx = (tiltHover.i === i && !dragging) ? tiltHover.rx : 0;
+            curTilt[i].ry += (try_ - curTilt[i].ry) * 0.16;
+            curTilt[i].rx += (trx - curTilt[i].rx) * 0.16;
+            inners[i].style.transform = 'rotateY(' + curTilt[i].ry.toFixed(2) + 'deg) rotateX(' + curTilt[i].rx.toFixed(2) + 'deg)';
           });
           if(minX < maxX){
             fan.style.transform = 'translateX(' + (-(minX + maxX) / 2).toFixed(1) + 'px)';
@@ -3235,7 +3298,7 @@
           });
         });
         fan.addEventListener('pointerleave', function(){
-          hover.card = -1; gsp.tx = 0; gsp.ty = 0;
+          hover.card = -1; gsp.tx = 0; gsp.ty = 0; tiltHover.i = -1;
           sheens.forEach(function(sh){ sh.style.opacity = '0'; });
         });
         fan.addEventListener('pointerdown', function(e){
@@ -3260,7 +3323,7 @@
           if(moved < 6 && performance.now() - downT < 350){
             /* pointer capture retargets e.target to the fan — hit-test by point instead */
             var hitEl = document.elementFromPoint(e.clientX, e.clientY);
-            var cardEl = (hitEl && hitEl.closest) ? hitEl.closest('.fb-fan-card') : null;
+            var cardEl = (hitEl && hitEl.closest) ? hitEl.closest('.fb-fan-wrap') : null;
             var idx = cardEl ? cards.indexOf(cardEl) : -1;
             if(idx >= 0 && idx !== centre){ H.targetRot = idx * 0.545; H.sel = idx; state.cover = idx; syncHomeSel(); }
             else if(idx === centre){
@@ -3283,6 +3346,14 @@
           homeRefs.book = bk;
           stage.appendChild(bk.root);
           attachTilt(bk);
+          /* tapping ANY page of the open spread (left page, spine or right
+             page) closes it back to the cover — the button stays as well */
+          var pDown = null;
+          bk.root.addEventListener('pointerdown', function(e){ pDown = { x: e.clientX, y: e.clientY }; });
+          bk.root.addEventListener('click', function(e){
+            if(pDown && Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y) > 8) return;
+            H.exitPreview();
+          });
           requestAnimationFrame(function(){ requestAnimationFrame(function(){ bk.setOpen(true); }); });
           $('homeFlipBtn').textContent = t('homeFlipBack');
         };
@@ -3329,13 +3400,21 @@
           if(bk.suppressClick) return;
           if(edMode === 'cover'){ E.flipAnim = true; setEdMode('inside'); }
         });
-        /* drag the closed card right around (past 120°) to its paper back;
-           release flings with inertia, then springs smoothly back to the front */
+        /* drag the closed card right around (past 130°) to its paper back —
+           SYMMETRIC both ways: one clamp, ±175°, pointer capture on the face
+           so the drag cannot be lost mid-way, and while dragging the hover
+           tilt loop is held off and the tilt element's CSS transition is
+           disabled, so nothing else rewrites or lags the rotation (that
+           fight is what used to stall one direction around 90°);
+           release flings with inertia, then springs smoothly back */
         (function(){
           var drag = null;
           bk.front.addEventListener('pointerdown', function(e){
             if(edMode !== 'cover') return;
             drag = { x: e.clientX, rot: bk.dragRot || 0, moved: false, lx: e.clientX, lt: performance.now(), vel: 0 };
+            bk.holdTilt = true;
+            bk.tilt.style.transition = 'none';
+            try{ bk.front.setPointerCapture(e.pointerId); }catch(err){}
           });
           window.addEventListener('pointermove', function(e){
             if(!drag) return;
@@ -3345,17 +3424,20 @@
             var now = performance.now(), dt = Math.max(1, now - drag.lt);
             drag.vel = (e.clientX - drag.lx) / dt * 0.55;
             drag.lx = e.clientX; drag.lt = now;
-            bk.setDragRot(clamp(drag.rot + dx * 0.55, -172, 172));
+            bk.setDragRot(clamp(drag.rot + dx * 0.55, -175, 175));
           });
           window.addEventListener('pointerup', function(){
             if(!drag) return;
             var wasDrag = drag.moved, vel = drag.vel;
             drag = null;
-            if(!wasDrag){ if(Math.abs(bk.dragRot || 0) > 0.5) bk.setDragRot(0); return; }
+            if(!wasDrag){
+              bk.tilt.style.transition = ''; bk.holdTilt = false;
+              if(Math.abs(bk.dragRot || 0) > 0.5) bk.setDragRot(0);
+              return;
+            }
             bk.suppressClick = true;
             setTimeout(function(){ bk.suppressClick = false; }, 90);
-            bk.holdTilt = true;
-            bk.setDragRot(clamp((bk.dragRot || 0) + vel * 150, -172, 172));
+            bk.setDragRot(clamp((bk.dragRot || 0) + vel * 150, -175, 175));
             void bk.tilt.offsetWidth;
             bk.tilt.style.transition = 'transform .85s cubic-bezier(.22,1.36,.36,1)';
             bk.setDragRot(0);
