@@ -277,16 +277,25 @@
       .fb-book{ --pw:min(258px,72vw); position:relative; width:var(--pw); height:calc(var(--pw)*1.4); transition:transform 1s cubic-bezier(.55,.02,.3,1); transform-style:preserve-3d; }
       @media (min-width:760px){ .fb-book{ --pw:272px; } }
       .fb-book.open{ transform:translateX(50%); }
-      .fb-pageR{ position:absolute; inset:0; border-radius:3px 9px 9px 3px; overflow:hidden; background:#FBF6EA; box-shadow:6px 10px 26px rgba(90,75,40,.20), inset 3px 0 6px rgba(120,95,50,.12); backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+      .fb-pageR{ position:absolute; inset:0; border-radius:3px 9px 9px 3px; overflow:hidden; background:#FBF6EA; box-shadow:6px 10px 26px rgba(90,75,40,.20); backface-visibility:hidden; -webkit-backface-visibility:hidden; }
       .fb-book{ background:#F7F3EA; }
+      /* one sheet, one fold: a soft valley of shade across the centre of the
+         open spread — the two pages are halves of a single sheet, so there
+         is no seam line or step, only this continuous fold shading */
+      .fb-gutter{ position:absolute; top:0; bottom:0; left:0; width:36%; transform:translateX(-50%); z-index:4; pointer-events:none; opacity:0; transition:opacity .55s ease .3s;
+        background:linear-gradient(90deg, rgba(96,74,38,0) 0%, rgba(96,74,38,.05) 30%, rgba(96,74,38,.17) 46%, rgba(70,52,24,.24) 50%, rgba(96,74,38,.17) 54%, rgba(255,252,240,.12) 63%, rgba(96,74,38,0) 100%); }
+      .fb-book.open .fb-gutter{ opacity:1; }
+      .fb-fan-card .fb-mid{ filter:drop-shadow(0 3px 4px rgba(74,55,22,.35)); }
+      .fb-fan-card .fb-fg{ filter:drop-shadow(0 4px 5px rgba(74,55,22,.40)); }
       .fb-pageR img, .fb-face img{ width:100%; height:100%; display:block; object-fit:cover; }
       .fb-leaf{ position:absolute; inset:0; transform-origin:left center; transform-style:preserve-3d; transition:transform 1.05s cubic-bezier(.55,.02,.3,1); z-index:3; }
       .fb-book.open .fb-leaf{ transform:rotateY(-168deg); }
       .fb-leaf.dragging{ transition:none; }
       .fb-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; border-radius:9px 3px 3px 9px; background:#F7F3EA; box-shadow:0 10px 26px rgba(90,75,40,.18); }
-      .fb-face.back{ transform:rotateY(180deg); border-radius:3px 9px 9px 3px; box-shadow:-6px 10px 26px rgba(90,75,40,.20), inset -3px 0 6px rgba(120,95,50,.10); }
+      .fb-face.back{ transform:rotateY(180deg); border-radius:3px 9px 9px 3px; box-shadow:-6px 10px 26px rgba(90,75,40,.20); }
       .fb-face .fb-layer{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; will-change:transform; }
-      .fb-face .fb-mid{ clip-path:ellipse(78% 62% at 50% 46%); transform:scale(1.05); }
+      .fb-face .fb-mid{ filter:drop-shadow(0 4px 5px rgba(74,55,22,.38)); }
+      .fb-face .fb-fg{ filter:drop-shadow(0 5px 6px rgba(74,55,22,.42)); }
       .fb-face .fb-gold{ object-fit:fill; will-change:transform; }
       @keyframes fbShimmer{ from{ transform:translate(-3px,-2px) scale(1.015); } to{ transform:translate(3px,2px) scale(1.03); } }
       .fb-tilt{ transition:transform .45s ease; transform-style:preserve-3d; }
@@ -1044,13 +1053,173 @@
       return new THREE.MeshStandardMaterial({ color: 0xC9A86A, metalness: 1.0, roughness: 0.34, envMapIntensity: envInt || 1.15 });
     }
 
-    /* ---------- cover layer cutting (bg / mid / fg alpha layers from the cover art) ---------- */
+    /* ---------- cover layer cutting: TRUE die-cut holes, traced from the
+       reference video's covers. In the video each cover is real layered
+       paper-cut: the top sheet has a window physically cut out of it (red:
+       the shop-window rectangle; blue: the wreath's inner circle; cream:
+       the navy disc; mint: the arch), a middle sheet carries the frame /
+       mullions with its own smaller cuts, and the scene sits recessed on
+       the bottom sheet, with a fine gold foil sheet floating on top.
+       Hole definitions live in source-image fractions (u across, v down)
+       so they track drawCoverBase's contain-fit exactly, and each one
+       becomes a polygon in texture pixels — a single source of truth for
+       the canvas alpha cuts, the baked hole shadows, and the extruded
+       3D geometry with real hole walls. ---------- */
     var coverImgCache = {};
     function loadCoverImage(idx, cb){
       if(coverImgCache[idx]){ cb(coverImgCache[idx]); return; }
       var img = new Image();
       img.onload = function(){ coverImgCache[idx] = img; cb(img); };
       img.src = COVERS[idx].src;
+    }
+    function coverFit(img){
+      var s = Math.min(TEX_W / img.width, TEX_H / img.height);
+      var dw = img.width * s, dh = img.height * s;
+      return { dx: (TEX_W - dw) / 2, dy: (TEX_H - dh) / 2, dw: dw, dh: dh, iw: img.width, ih: img.height };
+    }
+    var COVER_HOLES = [
+      { /* 0 — red window (video ~4s / ~6.5s): fg cuts the whole shop-window
+           opening + tiny flakes in the cream margins; mid is the window
+           unit itself, its nine glass panes cut so the tree sits deep */
+        fg: [ { t:'r', x:0.200, y:0.244, w:0.600, h:0.384, r:0.010 },
+              { t:'f', cx:0.088, cy:0.440, r:0.024 }, { t:'f', cx:0.912, cy:0.440, r:0.024 },
+              { t:'f', cx:0.088, cy:0.855, r:0.021 }, { t:'f', cx:0.912, cy:0.855, r:0.021 } ],
+        mid: [ { t:'g', x:0.232, y:0.272, w:0.536, h:0.318, cols:3, rows:3, gx:0.018, gy:0.012 } ] },
+      { /* 1 — snow village (video fan ~21s): fg cuts the wreath's inner
+           circle (the village disc) + tiny stars in the pale margins;
+           mid cuts a smaller circle so the church / bridge core sits deeper */
+        fg: [ { t:'c', cx:0.500, cy:0.336, r:0.305 },
+              { t:'s', cx:0.160, cy:0.055, r:0.013 }, { t:'s', cx:0.845, cy:0.052, r:0.011 },
+              { t:'s', cx:0.500, cy:0.938, r:0.013 }, { t:'s', cx:0.125, cy:0.905, r:0.010 },
+              { t:'s', cx:0.875, cy:0.908, r:0.010 } ],
+        mid: [ { t:'c', cx:0.500, cy:0.346, r:0.185 } ] },
+      { /* 2 — golden moon (video fan ~21s): fg cuts the whole navy disc,
+           and below it the pine forest + deer as silhouette cuts; mid
+           carries the disc's outer ring with a deeper core circle and
+           small star cuts punched through the ring */
+        fg: [ { t:'c', cx:0.500, cy:0.242, r:0.462 },
+              { t:'p', cx:0.185, top:0.372, bot:0.668, hw:0.088 }, { t:'p', cx:0.688, top:0.342, bot:0.648, hw:0.098 },
+              { t:'p', cx:0.318, top:0.468, bot:0.682, hw:0.062 }, { t:'p', cx:0.848, top:0.418, bot:0.632, hw:0.058 },
+              { t:'p', cx:0.598, top:0.498, bot:0.688, hw:0.052 },
+              { t:'d', cx:0.502, cy:0.640 } ],
+        mid: [ { t:'c', cx:0.500, cy:0.242, r:0.298 },
+               { t:'s', cx:0.200, cy:0.130, r:0.015 }, { t:'s', cx:0.780, cy:0.100, r:0.013 },
+               { t:'s', cx:0.860, cy:0.260, r:0.014 }, { t:'s', cx:0.130, cy:0.300, r:0.012 },
+               { t:'s', cx:0.680, cy:0.385, r:0.012 }, { t:'s', cx:0.300, cy:0.400, r:0.013 } ] },
+      { /* 3 — mint arch (video ~26s / ~91s): fg cuts the arch interior +
+           tiny stars in the mint margins; mid cuts a smaller arch so the
+           cabin valley sits deepest */
+        fg: [ { t:'a', cx:0.500, top:0.110, bot:0.535, r:0.252 },
+              { t:'s', cx:0.105, cy:0.315, r:0.013 }, { t:'s', cx:0.895, cy:0.345, r:0.013 },
+              { t:'s', cx:0.125, cy:0.635, r:0.011 }, { t:'s', cx:0.875, cy:0.615, r:0.011 } ],
+        mid: [ { t:'a', cx:0.500, top:0.178, bot:0.520, r:0.183 } ] }
+    ];
+    function starPts(cx, cy, r, inner){
+      var pts = [];
+      for(var i = 0; i < 10; i++){
+        var a = -Math.PI / 2 + i * Math.PI / 5, rad = (i % 2 === 0) ? r : r * (inner || 0.48);
+        pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+      }
+      return pts;
+    }
+    function holePolys(h, fit){
+      var X = function(u){ return fit.dx + u * fit.dw; };
+      var Y = function(v){ return fit.dy + v * fit.dh; };
+      var out = [], i, a;
+      if(h.t === 'c'){
+        var p = [], cx = X(h.cx), cy = Y(h.cy), rr = h.r * fit.dw;
+        for(i = 0; i < 56; i++){ a = i / 56 * Math.PI * 2; p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+        out.push(p);
+      } else if(h.t === 'r'){
+        var x0 = X(h.x), y0 = Y(h.y), x1 = X(h.x + h.w), y1 = Y(h.y + h.h), cr = Math.min(h.r * fit.dw, (x1 - x0) / 2, (y1 - y0) / 2);
+        var rp = [];
+        function corner(ccx, ccy, a0){ for(var k = 0; k <= 3; k++){ var aa = a0 + k / 3 * Math.PI / 2; rp.push([ccx + Math.cos(aa) * cr, ccy + Math.sin(aa) * cr]); } }
+        corner(x1 - cr, y0 + cr, -Math.PI / 2); corner(x1 - cr, y1 - cr, 0); corner(x0 + cr, y1 - cr, Math.PI / 2); corner(x0 + cr, y0 + cr, Math.PI);
+        out.push(rp);
+      } else if(h.t === 'g'){ /* grid of panes — mullions stay as real paper bridges */
+        var pw = (h.w - (h.cols - 1) * h.gx) / h.cols, ph = (h.h - (h.rows - 1) * h.gy) / h.rows;
+        for(var gy = 0; gy < h.rows; gy++) for(var gx = 0; gx < h.cols; gx++){
+          out = out.concat(holePolys({ t:'r', x: h.x + gx * (pw + h.gx), y: h.y + gy * (ph + h.gy), w: pw, h: ph, r: 0.004 }, fit));
+        }
+      } else if(h.t === 'a'){
+        var ap = [], acx = X(h.cx), atop = Y(h.top), abot = Y(h.bot), ar = h.r * fit.dw;
+        ap.push([acx + ar, abot]);
+        ap.push([acx + ar, atop + ar]);
+        for(i = 0; i <= 20; i++){ a = i / 20 * Math.PI; ap.push([acx + Math.cos(a) * ar, atop + ar - Math.sin(a) * ar]); }
+        ap.push([acx - ar, abot]);
+        out.push(ap);
+      } else if(h.t === 's'){
+        out.push(starPts(X(h.cx), Y(h.cy), h.r * fit.dw, 0.48));
+      } else if(h.t === 'f'){ /* snowflake silhouette: a fine 12-point star polygon */
+        var fp = [], fx = X(h.cx), fy = Y(h.cy), fr = h.r * fit.dw;
+        for(i = 0; i < 24; i++){ a = i / 24 * Math.PI * 2; var frad = (i % 2 === 0) ? fr : fr * 0.52; fp.push([fx + Math.cos(a) * frad, fy + Math.sin(a) * frad]); }
+        out.push(fp);
+      } else if(h.t === 'p'){ /* pine silhouette: three canopy tiers + trunk */
+        var shape = [[-0.10,1.00],[-0.10,0.93],[-0.98,0.90],[-0.82,0.76],[-0.72,0.63],[-0.58,0.50],[-0.46,0.37],[-0.24,0.18],[0,0],[0.24,0.18],[0.46,0.37],[0.58,0.50],[0.72,0.63],[0.82,0.76],[0.98,0.90],[0.10,0.93],[0.10,1.00]];
+        var pp = [], pcx = X(h.cx), ptop = Y(h.top), phgt = Y(h.bot) - ptop, phw = h.hw * fit.dw;
+        shape.forEach(function(q){ pp.push([pcx + q[0] * phw, ptop + q[1] * phgt]); });
+        out.push(pp);
+      } else if(h.t === 'd'){ /* deer silhouette, facing right (offsets in image fractions) */
+        var dshape = [[0.018,-0.052],[0.026,-0.038],[0.040,-0.030],[0.048,-0.020],[0.046,-0.010],[0.034,-0.008],[0.028,0.004],[0.024,0.016],[0.026,0.030],[0.027,0.048],[0.020,0.048],[0.016,0.028],[0.014,0.018],[-0.012,0.020],[-0.020,0.030],[-0.019,0.048],[-0.027,0.048],[-0.030,0.026],[-0.036,0.006],[-0.042,-0.012],[-0.034,-0.020],[-0.006,-0.026],[0.012,-0.028],[0.006,-0.040],[0.012,-0.050],[0.016,-0.040]];
+        var dp = [], dcx = X(h.cx), dcy = Y(h.cy);
+        dshape.forEach(function(q){ dp.push([dcx + q[0] * fit.dw, dcy + q[1] * fit.dh]); });
+        out.push(dp);
+      }
+      return out;
+    }
+    function coverHolePolys(idx, img){
+      var fit = coverFit(img), def = COVER_HOLES[idx], res = { fg: [], mid: [] };
+      def.fg.forEach(function(h){ holePolys(h, fit).forEach(function(p){ res.fg.push(p); }); });
+      def.mid.forEach(function(h){ holePolys(h, fit).forEach(function(p){ res.mid.push(p); }); });
+      return res;
+    }
+    function tracePoly(x, poly){
+      x.beginPath();
+      poly.forEach(function(p, i){ if(i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); });
+      x.closePath();
+    }
+    /* the shade a layer receives through the holes cut in the sheet above
+       it. Physically it is only a fringe: light falling through the hole
+       lands displaced by a few px, so the floor of the hole is bright
+       except for a soft crescent along the inner wall opposite the light.
+       fringe = blurred hole shape MINUS the same shape shifted toward the
+       light's fall — the hole's interior keeps the artwork's own colours. */
+    function paintHoleShadows(x, polys, strong){
+      if(!polys.length) return;
+      var tc = document.createElement('canvas'); tc.width = TEX_W; tc.height = TEX_H;
+      var tx = tc.getContext('2d');
+      tx.fillStyle = '#2e2010';
+      polys.forEach(function(p){ tracePoly(tx, p); tx.fill(); });
+      var fc = document.createElement('canvas'); fc.width = TEX_W; fc.height = TEX_H;
+      var fx = fc.getContext('2d');
+      var blurred = false;
+      try{ fx.filter = 'blur(6px)'; blurred = (fx.filter !== 'none' && fx.filter !== ''); }catch(e){}
+      fx.globalAlpha = strong ? 0.85 : 0.62;
+      fx.drawImage(tc, 0, 0);
+      fx.globalCompositeOperation = 'destination-out';
+      fx.globalAlpha = 1;
+      try{ fx.filter = 'none'; }catch(e){}
+      fx.drawImage(tc, 3, 7); /* the lit floor: shifted toward the light's fall */
+      /* without canvas blur the crescent simply stays hard-edged — still a
+         fringe only, the hole's interior is never darkened either way */
+      x.save();
+      x.globalAlpha = 1;
+      x.drawImage(fc, 0, 0);
+      x.restore();
+    }
+    /* cut real transparent holes, then draw the cut edge: a fine dark rim
+       straddling the cut line reads as the paper's thickness (the hole
+       wall), crisp at any angle — a hairline, never a heavy frame */
+    function cutHoles(x, polys){
+      if(!polys.length) return;
+      x.save();
+      x.globalCompositeOperation = 'destination-out';
+      polys.forEach(function(p){ tracePoly(x, p); x.fill(); });
+      x.restore();
+      x.save();
+      x.strokeStyle = 'rgba(84,60,28,0.38)'; x.lineWidth = 3; x.lineJoin = 'round';
+      polys.forEach(function(p){ tracePoly(x, p); x.stroke(); });
+      x.restore();
     }
     function drawCoverBase(x, img, idx){
       /* contain-fit so the whole watercolor composition survives; the side
@@ -1078,33 +1247,29 @@
     }
     function buildCoverLayerCanvases(idx, cb){
       loadCoverImage(idx, function(img){
+        var holes = coverHolePolys(idx, img);
+        /* bottom sheet: the full scene, slightly deepened, receiving the
+           soft inner shadow of every hole cut in the sheets above it */
         var bg = layerCanvas(img, idx, function(x, base){
           base();
           x.fillStyle = 'rgba(60,45,20,0.10)'; x.fillRect(0, 0, TEX_W, TEX_H);
+          paintHoleShadows(x, holes.mid, false);
+          paintHoleShadows(x, holes.fg, true);
         });
+        /* middle sheet: real holes of its own, plus the shadow the top
+           sheet's window casts into them */
         var mid = layerCanvas(img, idx, function(x, base){
           base();
-          x.globalCompositeOperation = 'destination-in';
-          var g = x.createRadialGradient(TEX_W * 0.5, TEX_H * 0.47, TEX_H * 0.08, TEX_W * 0.5, TEX_H * 0.47, TEX_H * 0.42);
-          g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.72, 'rgba(0,0,0,0.96)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-          x.fillStyle = g;
-          x.save(); x.translate(TEX_W / 2, TEX_H / 2); x.scale(0.82, 1); x.translate(-TEX_W / 2, -TEX_H / 2);
-          x.fillRect(-80, 0, TEX_W + 160, TEX_H); x.restore();
+          paintHoleShadows(x, holes.fg, false);
+          cutHoles(x, holes.mid);
         });
+        /* top sheet: the window is physically cut out of it — through the
+           opening the middle sheet and the scene show at real depths */
         var fg = layerCanvas(img, idx, function(x, base){
           base();
-          x.globalCompositeOperation = 'destination-in';
-          var g = x.createLinearGradient(0, TEX_H * 0.52, 0, TEX_H);
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,0.92)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-          x.fillStyle = g; x.fillRect(0, 0, TEX_W, TEX_H);
-          var g2 = x.createRadialGradient(TEX_W * 0.07, TEX_H * 0.6, 8, TEX_W * 0.07, TEX_H * 0.6, TEX_H * 0.24);
-          g2.addColorStop(0, 'rgba(0,0,0,0.95)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
-          x.fillStyle = g2; x.fillRect(0, 0, TEX_W, TEX_H);
-          var g3 = x.createRadialGradient(TEX_W * 0.93, TEX_H * 0.6, 8, TEX_W * 0.93, TEX_H * 0.6, TEX_H * 0.24);
-          g3.addColorStop(0, 'rgba(0,0,0,0.95)'); g3.addColorStop(1, 'rgba(0,0,0,0)');
-          x.fillStyle = g3; x.fillRect(0, 0, TEX_W, TEX_H);
+          cutHoles(x, holes.fg);
         });
-        cb({ bg: bg, mid: mid, fg: fg });
+        cb({ bg: bg, mid: mid, fg: fg, holes: holes });
       });
     }
     /* ---------- cut-out gold foil ornament layer (drawn, never baked into the art) ---------- */
@@ -1241,7 +1406,38 @@
       return c;
     }
 
-    /* layered paper-cut card (closed): body + bg/mid/fg at real Z depths + floating gold */
+    /* one die-cut paper sheet as real geometry: an extruded page outline
+       with the cover's holes cut clean through it, so the hole walls are
+       actual paper edges and the sheet below shows through with true
+       parallax at any angle. Cap UVs come from ExtrudeGeometry in shape
+       units, so the texture is scaled back onto the page. */
+    function cutLayerMesh(cv, polys, depth, z){
+      var shape = new THREE.Shape();
+      shape.moveTo(-CARD_W / 2, -CARD_H / 2); shape.lineTo(CARD_W / 2, -CARD_H / 2);
+      shape.lineTo(CARD_W / 2, CARD_H / 2); shape.lineTo(-CARD_W / 2, CARD_H / 2);
+      shape.closePath();
+      polys.forEach(function(poly){
+        var path = new THREE.Path();
+        poly.forEach(function(p, i){
+          var X = (p[0] / TEX_W - 0.5) * CARD_W, Y = (0.5 - p[1] / TEX_H) * CARD_H;
+          if(i === 0) path.moveTo(X, Y); else path.lineTo(X, Y);
+        });
+        path.closePath();
+        shape.holes.push(path);
+      });
+      var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.repeat.set(1 / CARD_W, 1 / CARD_H); tex.offset.set(0.5, 0.5);
+      var cap = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0.32 });
+      var wall = new THREE.MeshStandardMaterial({ color: 0xe7dcc2, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 });
+      var geo = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 6 });
+      var mesh = new THREE.Mesh(geo, [cap, wall]);
+      mesh.position.z = z;
+      return mesh;
+    }
+
+    /* layered paper-cut card (closed): body + bottom scene sheet + two
+       die-cut sheets at real Z depths + floating gold foil */
     function buildLayeredCard(idx, paperKind, opts){
       opts = opts || {};
       var group = new THREE.Group();
@@ -1255,22 +1451,20 @@
       group.add(body);
       var result = { group: group, gold: null, layers: [], ready: false };
       buildCoverLayerCanvases(idx, function(can){
-        var defs = [
-          { cv: can.bg, z: 0.012, rough: 0.92 },
-          { cv: can.mid, z: 0.085, rough: 0.9 },
-          { cv: can.fg, z: 0.16, rough: 0.88 }
-        ];
         var edgeMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: 0.95 });
-        defs.forEach(function(d, i){
-          var tex = new THREE.CanvasTexture(d.cv); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
-          var front = new THREE.MeshStandardMaterial({ map: tex, transparent: i > 0, roughness: d.rough, metalness: 0, envMapIntensity: 0.3 });
-          var mesh = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.016),
-            [edgeMat, edgeMat, edgeMat, edgeMat, front, edgeMat]);
-          mesh.position.z = d.z;
-          group.add(mesh); result.layers.push(mesh);
-        });
-        var gold = makeGoldLayer(idx, CARD_W, CARD_H, 0.245);
-        gold.userData.baseZ = 0.245;
+        var bgTex = new THREE.CanvasTexture(can.bg); bgTex.anisotropy = 4; bgTex.encoding = THREE.sRGBEncoding;
+        var bgFront = new THREE.MeshStandardMaterial({ map: bgTex, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
+        var bgMesh = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.016),
+          [edgeMat, edgeMat, edgeMat, edgeMat, bgFront, edgeMat]);
+        bgMesh.position.z = 0.012;
+        group.add(bgMesh); result.layers.push(bgMesh);
+        /* the two die-cut sheets: real holes, real paper walls, real gaps */
+        var mid = cutLayerMesh(can.mid, can.holes.mid, 0.02, 0.052);
+        group.add(mid); result.layers.push(mid);
+        var fg = cutLayerMesh(can.fg, can.holes.fg, 0.02, 0.112);
+        group.add(fg); result.layers.push(fg);
+        var gold = makeGoldLayer(idx, CARD_W, CARD_H, 0.198);
+        gold.userData.baseZ = 0.198;
         group.add(gold); result.gold = gold;
         result.ready = true;
         if(opts.onReady) opts.onReady(result);
@@ -1625,64 +1819,202 @@
       mesh.position.z = z;
       return mesh;
     }
+    /* ---------- ONE sheet of paper, folded once down the middle ----------
+       The whole book — right page, fold, left page — is generated from a
+       single centreline profile: walk from the right fore-edge along the
+       right half, around a rounded fold arc, and back along the left half.
+       Both skins (outside: cover scene | paper back; inside: illustration
+       | words) and the edge walls all follow that same profile, so at
+       every angle the fold is one continuous curve of paper with a single
+       consistent thickness — never two slabs hinged together, never a gap
+       or a black slit at the spine, and the open spread is one continuous
+       surface whose middle is a soft fold valley, exactly like the real
+       card in the reference video. The die-cut cover sheets and the gold
+       foil ride the same profile on the left half, so the whole leaf
+       bends as one piece around the fold line when it flips. */
+    var SHEET_T = 0.034; /* the one paper thickness, everywhere on the card */
+    function foldSamples(deg, curl){
+      var r = SHEET_T / 2 + 0.018;
+      var psi = Math.PI * (1 - clamp(deg, 0, 180) / 180); /* fold arc turning angle */
+      var arcLen = psi * r;
+      var straight = Math.max(0.05, CARD_W - arcLen / 2);
+      var ds = 0.024;
+      var samples = [];
+      var px = CARD_W / 2, pz = 0, head = Math.PI, dist = 0;
+      function push(){ samples.push({ s: CARD_W - dist, x: px, z: pz, hx: Math.cos(head), hz: Math.sin(head) }); }
+      push();
+      function walk(len, turn){
+        var n = Math.max(1, Math.ceil(len / ds)), step = len / n, i;
+        for(i = 0; i < n; i++){
+          if(turn) head += turn / n;
+          px += Math.cos(head) * step; pz += Math.sin(head) * step;
+          dist += step; push();
+        }
+      }
+      walk(straight, 0);
+      if(arcLen > 0.0001) walk(arcLen, -psi);
+      walk(straight, 0);
+      var peak = Math.sin(clamp(deg, 0, 180) * Math.PI / 180); /* paper flex peaks mid-flip */
+      samples.forEach(function(sm){
+        sm.nx = -sm.hz; sm.nz = sm.hx; /* outward normal: toward the cover side */
+        if(curl && sm.s < 0){
+          var d = curl * peak * Math.pow(clamp(-sm.s / CARD_W, 0, 1), 2) * 0.5;
+          sm.x += sm.nx * d; sm.z += sm.nz * d;
+        }
+      });
+      return samples;
+    }
+    function sampleAt(samples, s){
+      if(s >= samples[0].s) return samples[0];
+      for(var i = 1; i < samples.length; i++){
+        if(samples[i].s <= s){
+          var a = samples[i - 1], b = samples[i], f = (a.s - s) / Math.max(0.0001, a.s - b.s);
+          return { s: s, x: lerp(a.x, b.x, f), z: lerp(a.z, b.z, f), nx: lerp(a.nx, b.nx, f), nz: lerp(a.nz, b.nz, f) };
+        }
+      }
+      return samples[samples.length - 1];
+    }
+    function profileRange(samples, sMin, sMax){
+      var out = [sampleAt(samples, sMax)], i;
+      for(i = 0; i < samples.length; i++)
+        if(samples[i].s < sMax && samples[i].s > sMin) out.push(samples[i]);
+      out.push(sampleAt(samples, sMin));
+      return out; /* ordered from sMax down to sMin */
+    }
+    function sheetSurfaceGeo(samples, sMin, sMax, offset, atlas, xShift){
+      var pts = profileRange(samples, sMin, sMax), n = pts.length;
+      var pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [];
+      pts.forEach(function(p, i){
+        var ox = p.x + p.nx * offset + (xShift || 0), oz = p.z + p.nz * offset;
+        pos.set([ox, CARD_H / 2, oz, ox, -CARD_H / 2, oz], i * 6);
+        var u = atlas ? (p.s + CARD_W) / (2 * CARD_W) : (p.s + CARD_W) / CARD_W;
+        uv.set([u, 1, u, 0], i * 4);
+        if(i < n - 1){ var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      });
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    }
+    function sheetWallsGeo(samples, sMin, sMax, outerEnd, xShift){
+      /* top + bottom edge walls sealing the sheet's thickness, plus the
+         fore-edge cap at the range's outer end — the sheet reads solid
+         from every side angle, with no see-through slit anywhere */
+      var pts = profileRange(samples, sMin, sMax), n = pts.length, half = SHEET_T / 2;
+      var pos = [], idx = [];
+      function quadStrip(y){
+        var base = pos.length / 3;
+        pts.forEach(function(p){
+          pos.push(p.x + p.nx * half + (xShift || 0), y, p.z + p.nz * half);
+          pos.push(p.x - p.nx * half + (xShift || 0), y, p.z - p.nz * half);
+        });
+        for(var i = 0; i < n - 1; i++){ var a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      quadStrip(CARD_H / 2); quadStrip(-CARD_H / 2);
+      var end = outerEnd > 0 ? pts[0] : pts[n - 1], eb = pos.length / 3;
+      pos.push(
+        end.x + end.nx * half + (xShift || 0), CARD_H / 2, end.z + end.nz * half,
+        end.x - end.nx * half + (xShift || 0), CARD_H / 2, end.z - end.nz * half,
+        end.x + end.nx * half + (xShift || 0), -CARD_H / 2, end.z + end.nz * half,
+        end.x - end.nx * half + (xShift || 0), -CARD_H / 2, end.z - end.nz * half);
+      idx.push(eb, eb + 1, eb + 2, eb + 1, eb + 3, eb + 2);
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    }
     function buildBook(data, opts){
       opts = opts || {};
       var group = new THREE.Group();
       var paperKind = data.paper;
-      /* right (text) page — fixed base with thickness */
-      var textTex = makePageTexture(function(c){ drawTextPage(c, data); });
-      var textMat = paperMaterial(paperKind); textMat.map = textTex; textMat.color = new THREE.Color(0xffffff);
-      /* the base's back face is the card's paper back: cream stock with the
-         fine gold frame + emblem, never a bare (black-rendering) material */
-      var baseBackTex = new THREE.CanvasTexture(makeBackCanvas(data.cover));
-      baseBackTex.anisotropy = 4; baseBackTex.encoding = THREE.sRGBEncoding;
-      var baseBackMat = new THREE.MeshStandardMaterial({ map: baseBackTex, roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
-      var base = new THREE.Mesh(new THREE.BoxGeometry(CARD_W, CARD_H, 0.05),
-        [paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), paperMaterial(paperKind), textMat, baseBackMat]);
-      base.position.z = 0;
-      group.add(base);
-      /* left illustration texture (back of the leaf) */
-      var illusTex = makePageTexture(function(c){ drawIllustration(c, data.cover, 0, 0, data.stickers); });
-      /* hinge pivot at the left edge */
-      var pivot = new THREE.Group(); pivot.position.set(-CARD_W / 2, 0, 0.045);
+      /* one canvas per face of the single sheet —
+         outside: [cover scene | paper back] · inside: [illustration | words] */
+      var outerCv = document.createElement('canvas'); outerCv.width = TEX_W * 2; outerCv.height = TEX_H;
+      var innerCv = document.createElement('canvas'); innerCv.width = TEX_W * 2; innerCv.height = TEX_H;
+      function drawHalf(cv, half, fn){
+        var x = cv.getContext('2d');
+        x.save(); if(half) x.translate(TEX_W, 0); fn(cv); x.restore();
+      }
+      (function paintOuter(){
+        var x = outerCv.getContext('2d');
+        x.fillStyle = COVERS[data.cover].paperBg || '#F5EFE0'; x.fillRect(0, 0, TEX_W, TEX_H);
+        x.drawImage(makeBackCanvas(data.cover), TEX_W, 0);
+      })();
+      drawHalf(innerCv, 0, function(c){ drawIllustration(c, data.cover, 0, 0, data.stickers); });
+      drawHalf(innerCv, 1, function(c){ drawTextPage(c, data); });
+      var outerTex = new THREE.CanvasTexture(outerCv); outerTex.anisotropy = 4; outerTex.encoding = THREE.sRGBEncoding;
+      var innerTex = new THREE.CanvasTexture(innerCv); innerTex.anisotropy = 4; innerTex.encoding = THREE.sRGBEncoding;
+      var outerMat = paperMaterial(paperKind); outerMat.map = outerTex; outerMat.color = new THREE.Color(0xffffff); outerMat.side = THREE.DoubleSide;
+      var innerMat = paperMaterial(paperKind); innerMat.map = innerTex; innerMat.color = new THREE.Color(0xffffff); innerMat.side = THREE.DoubleSide;
+      var edgeMat = new THREE.MeshStandardMaterial({ color: 0xEFE6D0, roughness: 0.97, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
+      /* the fold-side container at the spine (x = -CARD_W/2): holds every
+         left-half mesh, for tap raycasts and the gold sheet's sway. It
+         never rotates — the fold lives in the generated geometry itself. */
+      var pivot = new THREE.Group(); pivot.position.set(-CARD_W / 2, 0, 0);
       group.add(pivot);
-      var leafParts = [];
-      var illusMat = paperMaterial(paperKind); illusMat.map = illusTex; illusMat.color = new THREE.Color(0xffffff); illusMat.side = THREE.FrontSide;
-      var illus = bendablePlane(illusMat, -0.028);
-      illus.rotation.y = Math.PI; /* faces -z; its local +x runs toward the hinge after flip */
-      illus.position.x = CARD_W;
-      pivot.add(illus); leafParts.push(illus);
-      var book = { group: group, pivot: pivot, leafParts: leafParts, gold: null, textTex: textTex, illusTex: illusTex,
+      var SHIFT = CARD_W / 2; /* pivot-frame x offset for left-half geometry */
+      var meshes = {};
+      function addMesh(name, mat, parent){
+        var m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+        (parent || group).add(m); meshes[name] = m; return m;
+      }
+      addMesh('outerR', outerMat); addMesh('innerR', innerMat); addMesh('wallsR', edgeMat);
+      addMesh('outerL', outerMat, pivot); addMesh('innerL', innerMat, pivot); addMesh('wallsL', edgeMat, pivot);
+      var midMesh = null, fgMesh = null, gold = null;
+      var book = { group: group, pivot: pivot, leafParts: [], gold: null, textTex: innerTex, illusTex: innerTex,
         angle: 0, setAngle: null, redrawText: null, redrawIllus: null };
-      book.redrawText = function(d2){ drawTextPage(textTex.userData.canvas, d2 || data); textTex.needsUpdate = true; };
-      book.redrawIllus = function(flash, hop){ drawIllustration(illusTex.userData.canvas, data.cover, flash, hop, data.stickers); illusTex.needsUpdate = true; };
+      book.redrawText = function(d2){
+        drawHalf(innerCv, 1, function(c){ drawTextPage(c, d2 || data); });
+        innerTex.needsUpdate = true;
+      };
+      book.redrawIllus = function(flash, hop){
+        drawHalf(innerCv, 0, function(c){ drawIllustration(c, data.cover, flash, hop, data.stickers); });
+        innerTex.needsUpdate = true;
+      };
+      function layout(deg, curl){
+        var samples = foldSamples(deg, curl == null ? 0.85 : curl);
+        var half = SHEET_T / 2;
+        function swap(name, geo){ var m = meshes[name]; if(m){ var old = m.geometry; m.geometry = geo; if(old) old.dispose(); } }
+        swap('outerR', sheetSurfaceGeo(samples, 0, CARD_W, half, true, 0));
+        swap('innerR', sheetSurfaceGeo(samples, 0, CARD_W, -half, true, 0));
+        swap('wallsR', sheetWallsGeo(samples, 0, CARD_W, 1, 0));
+        swap('outerL', sheetSurfaceGeo(samples, -CARD_W, 0, half, true, SHIFT));
+        swap('innerL', sheetSurfaceGeo(samples, -CARD_W, 0, -half, true, SHIFT));
+        swap('wallsL', sheetWallsGeo(samples, -CARD_W, 0, -1, SHIFT));
+        if(midMesh){ var g1 = midMesh.geometry; midMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.041, false, SHIFT); g1.dispose(); }
+        if(fgMesh){ var g2 = fgMesh.geometry; fgMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.085, false, SHIFT); g2.dispose(); }
+        if(gold && gold.userData.bendMesh){ var g3 = gold.userData.bendMesh.geometry; gold.userData.bendMesh.geometry = sheetSurfaceGeo(samples, -CARD_W, 0, half + 0.135, false, SHIFT); g3.dispose(); }
+      }
+      book.setAngle = function(deg, curl){ book.angle = deg; layout(deg, curl); };
       buildCoverLayerCanvases(data.cover, function(can){
-        var defs = [ { cv: can.bg, z: 0.0 }, { cv: can.mid, z: 0.07 }, { cv: can.fg, z: 0.135 } ];
-        defs.forEach(function(d, i){
-          var tex = new THREE.CanvasTexture(d.cv); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
-          var mat = new THREE.MeshStandardMaterial({ map: tex, transparent: i > 0, roughness: 0.9, metalness: 0, envMapIntensity: 0.35, side: THREE.FrontSide });
-          var m = bendablePlane(mat, d.z + 0.012);
-          pivot.add(m); leafParts.push(m);
-        });
-        var gold = makeGoldLayer(data.cover, CARD_W, CARD_H, 0);
-        /* gold must bend with the leaf: swap its rigid box for a bendable plane, keep the pivot for sway */
-        var gtex = gold.children[0].material[4].map;
-        gold.remove(gold.children[0]);
-        var gmat = goldMaterial(1.25); gmat.map = gtex; gmat.transparent = true; gmat.alphaTest = 0.04; gmat.side = THREE.FrontSide; gmat.roughness = 0.3;
-        var gmesh = bendablePlane(gmat, 0.21);
-        gold.add(gmesh); gold.position.z = 0;
+        /* the cover stack's bottom scene sheet IS the sheet's own outside
+           skin — paint it into the atlas now the artwork is ready */
+        outerCv.getContext('2d').drawImage(can.bg, 0, 0);
+        outerTex.needsUpdate = true;
+        function layerMesh(cv){
+          var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
+          var mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.9, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide });
+          var m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+          pivot.add(m); return m;
+        }
+        midMesh = layerMesh(can.mid);
+        fgMesh = layerMesh(can.fg);
+        /* floating gold foil sheet on its spring, following the same fold */
+        gold = new THREE.Group();
+        gold.userData.sway = { ry: 0, vy: 0, rx: 0, vx: 0, phase: Math.random() * 6.28 };
         gold.userData.baseZ = 0;
-        gold.userData.bendMesh = gmesh;
-        pivot.add(gold); leafParts.push(gmesh);
+        var gtex = new THREE.CanvasTexture(buildGoldCanvas(data.cover)); gtex.anisotropy = 4;
+        var gmat = goldMaterial(1.25); gmat.map = gtex; gmat.transparent = true; gmat.alphaTest = 0.04; gmat.side = THREE.FrontSide; gmat.roughness = 0.3;
+        var gmesh = new THREE.Mesh(new THREE.BufferGeometry(), gmat);
+        gold.add(gmesh); gold.userData.bendMesh = gmesh;
+        pivot.add(gold);
         book.gold = gold;
+        layout(book.angle, 0.85);
         if(opts.onReady) opts.onReady(book);
       });
-      book.setAngle = function(deg, curl){
-        book.angle = deg;
-        var rad = deg * Math.PI / 180;
-        pivot.rotation.y = -rad;
-        leafParts.forEach(function(m){ bendGeometry(m.geometry, rad, curl == null ? 0.85 : curl); });
-      };
       book.setAngle(0);
       return book;
     }
@@ -3100,6 +3432,18 @@
         '<svg viewBox="0 0 64 64" fill="none" stroke="#C9A86A" stroke-width="2.6" aria-hidden="true"><rect x="20" y="16" width="24" height="34" rx="3"/><path d="M32 6v10M32 50v8M25 58h14"/><path d="M32 26l1.8 3.9 4.2.5-3.1 2.9.8 4.2L32 35.4l-3.7 2.1.8-4.2-3.1-2.9 4.2-.5z" fill="#C9A86A" stroke="none"/></svg>'
       ];
 
+      /* the same die-cut layer canvases the 3D path builds (bottom scene
+         sheet / cut middle sheet / cut top sheet), as data URLs — the
+         fallback shows the same real holes, with drop-shadows standing in
+         for the hole depth, never a single flat printed picture */
+      var layerCache = {};
+      function layerURLs(idx, cb){
+        if(layerCache[idx]){ cb(layerCache[idx]); return; }
+        buildCoverLayerCanvases(idx, function(can){
+          var u = { bg: url(can.bg), mid: url(can.mid), fg: url(can.fg) };
+          layerCache[idx] = u; cb(u);
+        });
+      }
       function makeBook(data){
         var root = document.createElement('div');
         root.className = 'fb-root fb-persp';
@@ -3112,19 +3456,28 @@
         var front = document.createElement('div'); front.className = 'fb-face front';
         var base = document.createElement('img'); base.className = 'fb-layer'; base.alt = ''; base.src = COVERS[data.cover].src;
         var mid = document.createElement('img'); mid.className = 'fb-layer fb-mid'; mid.alt = ''; mid.src = COVERS[data.cover].src;
+        var fg = document.createElement('img'); fg.className = 'fb-layer fb-fg'; fg.alt = ''; fg.src = COVERS[data.cover].src;
         var gold = document.createElement('img'); gold.className = 'fb-layer fb-gold'; gold.alt = ''; gold.src = goldURL(data.cover);
         var sheen = document.createElement('div'); sheen.className = 'fb-sheen';
-        front.appendChild(base); front.appendChild(mid); front.appendChild(gold); front.appendChild(sheen);
+        front.appendChild(base); front.appendChild(mid); front.appendChild(fg); front.appendChild(gold); front.appendChild(sheen);
+        /* swap the flat cover photo for the true die-cut layer stack as
+           soon as the layer canvases are ready */
+        layerURLs(data.cover, function(u){ base.src = u.bg; mid.src = u.mid; fg.src = u.fg; });
         var back = document.createElement('div'); back.className = 'fb-face back';
         var illusImg = document.createElement('img'); illusImg.alt = ''; illusImg.src = renderIllus(data, 0, 0);
         back.appendChild(illusImg);
         leaf.appendChild(front); leaf.appendChild(back);
         book.appendChild(pageR); book.appendChild(leaf);
+        /* the fold valley: one soft band of shade across the middle of the
+           open spread — both pages are one sheet, so the centre shows this
+           continuous fold shading instead of a seam between two pages */
+        var gutter = document.createElement('div'); gutter.className = 'fb-gutter';
+        book.appendChild(gutter);
         var cardback = document.createElement('div'); cardback.className = 'fb-cardback';
         cardback.innerHTML = '<div class="fb-back-emblem">' + BACK_EMBLEMS[data.cover] + '</div><div class="fb-back-cap">MERRY CHRISTMAS</div>';
         tilt.appendChild(cardback); tilt.appendChild(book); root.appendChild(tilt);
         var api = { root: root, tilt: tilt, book: book, leaf: leaf, front: front, back: back, pageR: pageR,
-          textImg: textImg, illusImg: illusImg, mid: mid, gold: gold, base: base, sheen: sheen, cardback: cardback,
+          textImg: textImg, illusImg: illusImg, mid: mid, fg: fg, gold: gold, base: base, sheen: sheen, cardback: cardback,
           openedAt: 0, fitScale: 1, dragRot: 0, holdTilt: false, suppressClick: false, _rx: 0, _ry: 0,
           composeTilt: function(rx, ry){
             this._rx = rx || 0; this._ry = ry || 0;
@@ -3179,7 +3532,8 @@
           var trem = reducedMotion ? 0 : Math.sin(now * 6.3) * 0.5 + Math.sin(now * 11.7) * 0.25;
           if(!bk.holdTilt) bk.composeTilt(st.rx.toFixed(2), st.ry.toFixed(2));
           if(bk.base) bk.base.style.transform = 'translate(' + (-st.ry * 0.35).toFixed(1) + 'px,' + (st.rx * 0.35).toFixed(1) + 'px)';
-          bk.mid.style.transform = 'scale(1.06) translate(' + (-st.ry * 0.8).toFixed(1) + 'px,' + (st.rx * 0.8).toFixed(1) + 'px)';
+          bk.mid.style.transform = 'translate(' + (-st.ry * 0.8).toFixed(1) + 'px,' + (st.rx * 0.8).toFixed(1) + 'px)';
+          if(bk.fg) bk.fg.style.transform = 'translate(' + (-st.ry * 1.15).toFixed(1) + 'px,' + (st.rx * 1.15).toFixed(1) + 'px)';
           bk.gold.style.transform = 'translate(' + (st.gx + trem * 0.4).toFixed(1) + 'px,' + (st.gy + trem * 0.3).toFixed(1) + 'px) rotate(' + (st.gx * 0.22).toFixed(2) + 'deg)';
           if(bk.sheen){
             bk.sheen.style.opacity = st.hover ? '0.9' : '0';
@@ -3248,9 +3602,14 @@
           var wrap = document.createElement('div'); wrap.className = 'fb-fan-wrap';
           var d = document.createElement('div'); d.className = 'fb-fan-card';
           var im = document.createElement('img'); im.src = c.src; im.alt = ''; im.draggable = false;
+          var md = document.createElement('img'); md.className = 'fb-mid'; md.src = c.src; md.alt = ''; md.draggable = false;
+          var fg2 = document.createElement('img'); fg2.className = 'fb-fg'; fg2.src = c.src; fg2.alt = ''; fg2.draggable = false;
           var gd = document.createElement('img'); gd.className = 'fb-gold'; gd.src = goldURL(i); gd.alt = ''; gd.draggable = false;
           var sh = document.createElement('div'); sh.className = 'fb-sheen';
-          d.appendChild(im); d.appendChild(gd); d.appendChild(sh);
+          d.appendChild(im); d.appendChild(md); d.appendChild(fg2); d.appendChild(gd); d.appendChild(sh);
+          /* the fan shows the same die-cut stack as everywhere else:
+             scene sheet, cut middle sheet, cut top sheet, gold foil */
+          layerURLs(i, function(u){ im.src = u.bg; md.src = u.mid; fg2.src = u.fg; });
           wrap.appendChild(d);
           /* no per-card pointer listeners: hover and click hit-testing is
              done geometrically at fan level (see cardAtPoint) against each
