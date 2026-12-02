@@ -3216,18 +3216,34 @@
 
       /* ---------- home: DOM fan carousel ---------- */
       var homeRefs = null;
+      /* PERSISTENT hover-tilt state for the home fan. This object is created
+         ONCE, when the fallback module loads, and is never rebuilt: the
+         delegated document-level pointermove (bound once, inside homeInit)
+         writes tilt targets + the gold-spring/sheen inputs here, and the
+         standing requestAnimationFrame layout loop in homeInit reads them
+         every frame and applies the tilt to the centre card's inner layer.
+         Neither side depends on listeners attached to the fan DOM, so
+         preview open/close cycles — or any rebuild of the fan — can no
+         longer kill the hover tilt the way per-node bindings did. */
+      var homeTilt = {
+        i: -1, ry: 0, rx: 0,
+        cur: [{ ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }],
+        refs: null, bound: false
+      };
       function homeInit(H){
         H.started = true;
         $('homeCanvas').style.display = 'none';
         var stage = $('homeStage');
         var fan = document.createElement('div'); fan.className = 'fb-fan';
         var cards = [], inners = [], golds = [], sheens = [];
-        /* hover tilt state: targets are set at fan level from the pointer's
-           position relative to the stage centre (see the pointermove handler
-           — no hit test, no capability gate); the lerped values are applied
-           to the centre card's inner element only */
-        var tiltHover = { i: -1, ry: 0, rx: 0 };
-        var curTilt = [{ ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }, { ry: 0, rx: 0 }];
+        /* hover tilt state: the persistent homeTilt object (see above) —
+           targets are written by the delegated document-level pointermove
+           from the pointer's position relative to the stage centre (no hit
+           test, no capability gate); the lerped values are applied by this
+           function's RAF layout loop to the centre card's inner element
+           only, so the fan's own positioning transform can never fight it */
+        var tiltHover = homeTilt;
+        var curTilt = homeTilt.cur;
         COVERS.forEach(function(c, i){
           var wrap = document.createElement('div'); wrap.className = 'fb-fan-wrap';
           var d = document.createElement('div'); d.className = 'fb-fan-card';
@@ -3351,35 +3367,13 @@
               : '';
           });
         }
-        fan.addEventListener('pointermove', function(e){
-          var r = fan.getBoundingClientRect();
-          var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-          var ci = clamp(Math.round(H.targetRot / 0.545), 0, 3);
-          hover.card = ci; hover.rx = -((py - 0.5) * 6); hover.px = px;
-          gsp.tx = (px - 0.5) * 15; gsp.ty = (py - 0.5) * 11;
-          sheens.forEach(function(sh, i){
-            sh.style.opacity = i === ci ? '0.9' : '0';
-            if(i === ci) sh.style.backgroundPosition = ((px * 160) - 30).toFixed(1) + '% 0';
-          });
-          /* hover tilt — NO capability gating of any kind: no (hover:hover)
-             or (pointer:fine) media queries exist in this page, and the tilt
-             no longer depends on a per-card hit test either. ANY pointermove
-             anywhere inside the fan stage drives the CENTRE card's tilt from
-             the pointer's position relative to the stage centre — ±14°
-             rotateY / ±9° rotateX — so mouse, pen and touch-emulating
-             browsers (which report no hover capability) all trigger it. */
-          if(!dragging){
-            tiltHover.i = ci;
-            tiltHover.ry = clamp((px - 0.5) * 28, -14, 14);
-            tiltHover.rx = clamp(-((py - 0.5) * 18), -9, 9);
-            curTilt[ci].ry += (tiltHover.ry - curTilt[ci].ry) * 0.5;
-            curTilt[ci].rx += (tiltHover.rx - curTilt[ci].rx) * 0.5;
-          }
-        });
-        fan.addEventListener('pointerleave', function(){
-          hover.card = -1; gsp.tx = 0; gsp.ty = 0; tiltHover.i = -1;
-          sheens.forEach(function(sh){ sh.style.opacity = '0'; });
-        });
+        /* hover tilt / gold-spring / sheen input is deliberately NOT bound
+           to this fan element any more: it arrives through the delegated
+           document-level pointermove bound once below (see homeTilt),
+           which coordinate-tests against the fan's current rect and writes
+           targets into the persistent homeTilt object that layout() reads
+           every frame. The old per-fan bindings were the ones that died in
+           real browsers after a preview open/close cycle. */
         fan.addEventListener('pointerdown', function(e){
           downX = e.clientX; downT = performance.now(); lastX = e.clientX;
           dragging = true; vel = 0;
@@ -3458,6 +3452,58 @@
           fan.style.display = '';
           $('homeFlipBtn').textContent = t('homeFlip');
         };
+        /* persistent tilt plumbing: publish this fan's moving parts for the
+           delegated listener, and bind that listener exactly once for the
+           whole page lifetime. It hangs on document — a node that is never
+           rebuilt — and coordinate-tests every event against the CURRENT
+           fan's rect, so preview open/close cycles and any fan re-render
+           can never orphan it; the targets it writes live in homeTilt and
+           are applied by the standing RAF layout loop below. */
+        homeTilt.refs = { H: H, fan: fan, gsp: gsp, sheens: sheens, hover: hover,
+          dragging: function(){ return dragging; } };
+        if(!homeTilt.bound){
+          homeTilt.bound = true;
+          var resetTilt = function(){
+            var refs = homeTilt.refs;
+            homeTilt.i = -1;
+            if(refs){
+              refs.gsp.tx = 0; refs.gsp.ty = 0; refs.hover.card = -1;
+              refs.sheens.forEach(function(sh){ sh.style.opacity = '0'; });
+            }
+          };
+          document.addEventListener('pointermove', function(e){
+            var refs = homeTilt.refs;
+            if(!refs || !refs.fan || view !== 'home' || refs.H.preview){ homeTilt.i = -1; return; }
+            var r = refs.fan.getBoundingClientRect();
+            if(r.width < 1 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom){
+              if(homeTilt.i !== -1) resetTilt();
+              return;
+            }
+            var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+            var ci = clamp(Math.round(refs.H.targetRot / 0.545), 0, 3);
+            refs.hover.card = ci; refs.hover.rx = -((py - 0.5) * 6); refs.hover.px = px;
+            refs.gsp.tx = (px - 0.5) * 15; refs.gsp.ty = (py - 0.5) * 11;
+            refs.sheens.forEach(function(sh, i){
+              sh.style.opacity = i === ci ? '0.9' : '0';
+              if(i === ci) sh.style.backgroundPosition = ((px * 160) - 30).toFixed(1) + '% 0';
+            });
+            /* hover tilt — NO capability gating of any kind: any pointermove
+               whose coordinates fall inside the fan stage drives the CENTRE
+               card's tilt from the pointer's position relative to the stage
+               centre — ±14° rotateY / ±9° rotateX — so mouse, pen and
+               touch-emulating browsers all trigger it. */
+            if(!refs.dragging()){
+              homeTilt.i = ci;
+              homeTilt.ry = clamp((px - 0.5) * 28, -14, 14);
+              homeTilt.rx = clamp(-((py - 0.5) * 18), -9, 9);
+              homeTilt.cur[ci].ry += (homeTilt.ry - homeTilt.cur[ci].ry) * 0.5;
+              homeTilt.cur[ci].rx += (homeTilt.rx - homeTilt.cur[ci].rx) * 0.5;
+            }
+          });
+          document.addEventListener('pointerout', function(e){
+            if(!e.relatedTarget && homeTilt.i !== -1) resetTilt();
+          });
+        }
         (function loop(){
           requestAnimationFrame(loop);
           if(view !== 'home' || H.preview) return;
